@@ -1,0 +1,9 @@
+{
+  "defaultProvider": "strata",
+  "defaultModel": "qwen3.8-flash-next-iq3_s",
+  "defaultThinkingLevel": "medium",
+  "compaction": {
+    "reserveTokens": 32768,
+    "keepRecentTokens": 20000
+  }
+}
