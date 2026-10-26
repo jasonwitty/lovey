@@ -51,7 +51,7 @@ tokens, model load ~2 min. See [docs/strata.md](docs/strata.md#benchmarks).
 nixos/        /etc/nixos on llm-nixos (configuration.nix, gpu-unlock.nix, hardware-configuration.nix)
 proxmox/      files from lovey, at their real paths (etc/..., usr/local/bin/..., root/...)
 strata/       strata-iq3_s.json, the engine config (API key removed)
-pi/           ~/.pi/agent/models.json and settings.json for the client (API key removed)
+pi/           ~/.pi/agent/models.json, settings.json and extensions/ for the client (API key removed)
 docs/         per-layer notes, rebuild steps and the change log
 benchmarks/   live metric snapshots (passive) and later benchmark runs
 ```

@@ -2,6 +2,20 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-26 (evening): compaction loop again, summary snowball
+
+**Symptom:** the same "generation hit the token cap" loop, now at the 32K cap, retrying every ~4 min
+on a long `husky-walk` session.
+
+**Cause:** pi's update prompt makes every compaction preserve the whole previous summary. After 13
+compactions it was 86.6K chars (~22K tokens); thinking (~11K, ending on its own) plus rewriting it
+exceeded 32,768 tokens. Not a model loop: the content was unique, just never trimmed. A ~22K summary
+plus the 20K kept tail also made compactions come sooner.
+
+**Fix:** [`pi/extensions/budget-compaction.ts`](../pi/extensions/budget-compaction.ts), a pi
+extension that writes a fresh, 2,500-word-limited checkpoint with thinking off. See
+[pi-client.md](pi-client.md#summary-snowball-and-the-budget-compaction-extension).
+
 ## 2026-10-26: pi auto-compaction loop
 
 **Symptom:** on long pi sessions, "Auto-compaction failed: Summarization failed: generation hit the

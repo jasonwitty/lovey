@@ -49,5 +49,27 @@ summary is incomplete") and tries again on the next turn. See the
 
 If it ever happens again: `/thinking off`, `/compact`, then set thinking back.
 
+### Summary snowball and the budget-compaction extension
+
+The default update prompt tells the model to "PRESERVE all existing information from the previous
+summary", so every compaction copies the old summary forward and adds to it. On the `husky-walk`
+session it grew 9.9K → 86.6K chars over 13 compactions (~22K tokens), and rewriting that plus ~11K of
+thinking no longer fit in 32K: the loop came back. The text was legitimate (1,458 of 1,573 lines
+unique), mostly an ever-growing `### Done` list.
+
+[`pi/extensions/budget-compaction.ts`](../pi/extensions/budget-compaction.ts) hooks
+`session_before_compact` and replaces the summary step:
+
+- one fresh checkpoint from the previous summary + new messages, at most **2,500 words**
+  (`PI_COMPACT_WORDS` overrides), condensing finished work instead of copying it
+- always thinking off, whatever the session's level
+- if the reply still hits the cap, one retry at half the budget, then pi's default compaction
+- read-only file list capped at 25 entries (modified files are always listed); `/compact <text>` still
+  adds a focus
+
+Install: copy it to `~/.pi/agent/extensions/` and restart pi (extensions load at startup). Tested
+2026-10-26 through RPC mode on a throwaway session: first and merged second compaction both
+succeeded, 0 reasoning tokens, stored with `fromHook: true`.
+
 `maxTokens` costs no VRAM. Strata sizes the KV cache from `--max-context` / `--kv-resident` at engine
 start; `max_tokens` is only a per-request stop, and Strata shortens it to the room left in the window.
