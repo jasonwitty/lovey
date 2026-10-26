@@ -53,6 +53,7 @@ proxmox/      files from lovey, at their real paths (etc/..., usr/local/bin/...,
 strata/       strata-iq3_s.json, the engine config (API key removed)
 pi/           ~/.pi/agent/models.json and settings.json for the client (API key removed)
 docs/         per-layer notes, rebuild steps and the change log
+benchmarks/   live metric snapshots (passive) and later benchmark runs
 ```
 
 **Secrets are not in this repo** (it is public). The Strata API key lives only in
