@@ -13,7 +13,9 @@ exceeded 32,768 tokens. Not a model loop: the content was unique, just never tri
 plus the 20K kept tail also made compactions come sooner.
 
 **Fix:** [`pi/extensions/budget-compaction.ts`](../pi/extensions/budget-compaction.ts), a pi
-extension that writes a fresh, 2,500-word-limited checkpoint with thinking off. See
+extension that writes a fresh checkpoint with thinking off and enforces a 2,500-word limit (condense
+passes, since the model ignored the limit when only asked). On a copy of the session: 44.5 s, 1,183
+words, 23K tokens of context afterwards. See
 [pi-client.md](pi-client.md#summary-snowball-and-the-budget-compaction-extension).
 
 ## 2026-10-26: pi auto-compaction loop

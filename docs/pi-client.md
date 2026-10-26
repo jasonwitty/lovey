@@ -60,16 +60,35 @@ unique), mostly an ever-growing `### Done` list.
 [`pi/extensions/budget-compaction.ts`](../pi/extensions/budget-compaction.ts) hooks
 `session_before_compact` and replaces the summary step:
 
-- one fresh checkpoint from the previous summary + new messages, at most **2,500 words**
-  (`PI_COMPACT_WORDS` overrides), condensing finished work instead of copying it
-- always thinking off, whatever the session's level
-- if the reply still hits the cap, one retry at half the budget, then pi's default compaction
-- read-only file list capped at 25 entries (modified files are always listed); `/compact <text>` still
-  adds a focus
+1. If the previous summary is over the limit, condense it on its own first (a short call).
+2. Merge it with the new messages into one fresh checkpoint, with a word allowance per section,
+   **2,500 words** in total (`PI_COMPACT_WORDS` overrides).
+3. Count the words; if still more than 25% over, run up to two condense passes on the result.
 
-Install: copy it to `~/.pi/agent/extensions/` and restart pi (extensions load at startup). Tested
-2026-10-26 through RPC mode on a throwaway session: first and merged second compaction both
-succeeded, 0 reasoning tokens, stored with `fromHook: true`.
+All calls run with thinking off, whatever the session's level. If a call fails, pi's default compaction
+runs instead. The read-only file list is capped at 25 entries (modified files are always listed), and
+`/compact <text>` still adds a focus.
+
+An instruction alone was not enough: the first version only asked for 2,500 words, and on a copy of
+`husky-walk` the model produced 10,401 words (21K tokens, 129 s), copying the old summary forward. The
+enforced version on the same copy:
+
+| | Prompt-only version | Enforced version |
+|---|---:|---:|
+| Time | 129 s | 44.5 s |
+| Output tokens | 21,158 | 4,719 (two calls) |
+| Checkpoint | 10,401 words | 1,183 words |
+| Context after compaction | 39.5K tokens | 23.1K tokens |
+
+The previous 11,542-word summary condensed to 1,162 words and the checkpoint kept the current state,
+contracts, decisions and next steps. 0 reasoning tokens in every call.
+
+Install: copy it to `~/.pi/agent/extensions/` and restart pi (extensions load at startup).
+
+Testing without touching real sessions: copy the session `.jsonl` and a pi config into a scratch dir,
+then run `PI_CODING_AGENT_DIR=<scratch>/agent pi --mode rpc --session <copy>` and send
+`{"id":"c1","type":"compact"}` on stdin. Project-level `.pi/settings.json` needs project trust, so use
+the agent-dir override instead.
 
 `maxTokens` costs no VRAM. Strata sizes the KV cache from `--max-context` / `--kv-resident` at engine
 start; `max_tokens` is only a per-request stop, and Strata shortens it to the room left in the window.
