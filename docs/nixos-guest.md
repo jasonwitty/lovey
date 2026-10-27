@@ -43,6 +43,11 @@ Dense 8192³ GEMM, torch 2.14 / cu130:
 A stock 3090 peaks at about 71 TFLOPS. The 250 W cap costs ~30% of matmul (prefill) throughput;
 decode is bandwidth-bound and barely changes.
 
+The cap is **275 W** since 2026-10-27. In Strata's benchmark, 275 W vs 250 W gave +4.6% prompt tok/s at
+16K, unchanged decode, and +2–4°C (see
+[benchmarks/standard](../benchmarks/standard/README.md#power-cap-250-w-vs-275-w)). Strata's real gain is far smaller
+than the GEMM numbers above suggest, because much of each request isn't matmul-bound.
+
 ## Temps
 
 4-minute dual-GPU BF16 burn at 250 W: GPU0 34→45°C, GPU1 44→55°C (still creeping), fans ~36%.
@@ -57,7 +62,7 @@ GPU1 runs ~10°C warmer than GPU0 (loop order or block contact). Plenty of headr
    repo. Keep the **generated** `hardware-configuration.nix` (its disk UUIDs are new) but add the
    `/models` virtiofs entry from the copy here.
 4. `nixos-install`, reboot, detach the ISO.
-5. Check: `nvidia-smi` shows both 3090s at 250 W, `ls /models`, `systemctl status gpu-temp-push`
+5. Check: `nvidia-smi` shows both 3090s at 275 W, `ls /models`, `systemctl status gpu-temp-push`
    and `journalctl -u lovey-fans` on the host shows a GPU temperature.
 6. Install Strata: [strata.md](strata.md#rebuild).
 

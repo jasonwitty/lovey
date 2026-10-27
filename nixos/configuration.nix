@@ -41,7 +41,7 @@
     nvidiaPersistenced = true;
     nvidiaSettings = false;
   };
-  # Cap both 3090s at 250 W (default 350 W); reapplied on every boot
+  # Cap both 3090s at 275 W (default 350 W); reapplied on every boot. 275 vs 250: +4.6% prompt tok/s, see benchmarks/standard
   systemd.services.nvidia-power-limit = {
     description = "Set NVIDIA GPU power limit";
     after = [ "nvidia-persistenced.service" ];
@@ -50,7 +50,7 @@
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
-      ExecStart = "${config.hardware.nvidia.package.bin}/bin/nvidia-smi -pl 250";
+      ExecStart = "${config.hardware.nvidia.package.bin}/bin/nvidia-smi -pl 275";
     };
   };
   # lovey's fan daemon (lovey-fans) can't see passed-through GPUs; send it the hottest one every 2 s

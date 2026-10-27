@@ -6,8 +6,9 @@ Newest first. Each entry: what broke, the cause, and what fixed it.
 
 With the case closed, alternating runs (250/275/250/275, fresh restart each) gave +4.6% prompt speed at
 16K at 275 W (2,892 → 3,023 tok/s) and +1.6% at 4K; decode was unchanged within noise. Peak temps went
-from 51/59°C to 53/63°C. The cap is **runtime only** (`nvidia-smi -pl 275`), and
-`nvidia-power-limit.service` still sets 250 W at boot. Results:
+from 51/59°C to 53/63°C. **Kept:** `nvidia-power-limit.service` in
+[`nixos/configuration.nix`](../nixos/configuration.nix) now sets 275 W at boot (applied with
+`nixos-rebuild switch`; Strata kept running). Results:
 [benchmarks/standard](../benchmarks/standard/README.md#power-cap-250-w-vs-275-w).
 
 ## 2026-10-26 (night): first standard benchmark and tuning arms

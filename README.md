@@ -12,7 +12,7 @@ serving Qwen3.8-Flash-Next IQ3_S on an OpenAI/Anthropic-compatible API, used fro
  ┌──────────────────┐     LAN       ┌──────────────────────────────────────────────────────┐
  │ pi coding agent  │──────────────▶│ VM 200 llm-nixos  192.168.1.67  (NixOS 26.05)          │
  │ ~/.pi/agent      │  :8080 + key  │   strata.service ── Qwen3.8-Flash-Next IQ3_S          │
- └──────────────────┘               │   2× RTX 3090 (VFIO), gpu-unlock, 250 W cap           │
+ └──────────────────┘               │   2× RTX 3090 (VFIO), gpu-unlock, 275 W cap           │
                                     │   /models  ◀── virtiofs ── /mnt/models (NVMe XFS)      │
                                     │   gpu-temp-push ──UDP :7777──▶ lovey-fans.service      │
                                     └──────────────────────────────────────────────────────┘
@@ -37,7 +37,7 @@ serving Qwen3.8-Flash-Next IQ3_S on an OpenAI/Anthropic-compatible API, used fro
 |---|---|---|
 | Host | Proxmox VE 9.2.21, kernel 7.0.14-pve, pve-no-subscription repos | [docs/proxmox-host.md](docs/proxmox-host.md) |
 | VM 200 | `llm-nixos`: NixOS 26.05, kernel 6.18, NVIDIA open 595.71, CUDA 13.2 | [docs/nixos-guest.md](docs/nixos-guest.md) |
-| GPU tuning | 250 W power cap + [gpu-unlock](https://github.com/Zagitta/gpu-unlock) (full-rate FP16/BF16) | [docs/nixos-guest.md](docs/nixos-guest.md#gpu-tuning) |
+| GPU tuning | 275 W power cap + [gpu-unlock](https://github.com/Zagitta/gpu-unlock) (full-rate FP16/BF16) | [docs/nixos-guest.md](docs/nixos-guest.md#gpu-tuning) |
 | Inference | [Strata](https://github.com/Niko1221/Strata) @ `4b9e05a2`, Qwen3.8-Flash-Next IQ3_S | [docs/strata.md](docs/strata.md) |
 | Client | pi coding agent 1.4.0 | [docs/pi-client.md](docs/pi-client.md) |
 | Fans | `lovey-fans.py` on the host, fed GPU temps by the guest | [docs/proxmox-host.md](docs/proxmox-host.md#fan-control) |
