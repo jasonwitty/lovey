@@ -42,8 +42,8 @@ serving Qwen3.8-Flash-Next IQ3_S on an OpenAI/Anthropic-compatible API, used fro
 | Client | pi coding agent 1.4.0 | [docs/pi-client.md](docs/pi-client.md) |
 | Fans | `lovey-fans.py` on the host, fed GPU temps by the guest | [docs/proxmox-host.md](docs/proxmox-host.md#fan-control) |
 
-Current numbers: decode ~127–145 tok/s (MTP draft acceptance ~83%), cold prompt ~915 tok/s on 17K
-tokens, model load ~2 min. See [docs/strata.md](docs/strata.md#benchmarks).
+Current numbers (standard benchmark, idle): prompt ~1,750 tok/s at 4K and ~2,900 tok/s at 16K, decode
+~110–131 tok/s, model load ~2 min. See [benchmarks/standard](benchmarks/standard/README.md).
 
 ## Repo layout
 
@@ -74,7 +74,7 @@ memory-channel fault, the 4-DIMM instability on the Z790, and the pi auto-compac
 
 ## Next up
 
-- Strata tuning: `--prefill auto:32768`, `--pipeline-windows 2`, `--adapt-async 1` (community 2×3090
-  reports ~1,800–2,300 prompt tok/s vs our 915).
+- Strata tuning: the three documented flags gave nothing ([results](benchmarks/standard/README.md)).
+  Next levers: huge pages for the expert arena, a higher power cap for prompt speed.
 - Try other quants.
 - Planned services as OCI LXCs on the host: SearXNG + degoog, Qdrant, Open WebUI, Tika, Whisper.

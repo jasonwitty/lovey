@@ -74,8 +74,11 @@ The service is `systemd.services.strata` in [`nixos/configuration.nix`](../nixos
 | 17K-token cold prompt | 915 tok/s prompt, 113 tok/s output; repeats reuse the cached prefix |
 | Community 2×3090 reference | ~137 decode, 1,800–2,300 prompt tok/s with tuning |
 
-Untried tuning: `--prefill auto:32768` (setup's tip, +21–35% prompt), `--pipeline-windows 2`,
-`--adapt-async 1`.
+**Standard benchmark** (`standard-v1`, idle server, 2026-10-26): prompt 1,712–1,776 tok/s at 4K and
+2,881–2,938 tok/s at 16K, decode ~110–131 tok/s at temperature 1.0, 12/12 sanity checks. The 915 tok/s
+above was a first cold prompt right after load. Tuning arms (`--adapt-async 1`, `--pipeline-windows 2`,
+`--prefill auto:32768`) gave no gain, and the 32K prefill chunk was 22% slower at 16K: see
+[benchmarks/standard](../benchmarks/standard/README.md). The setup defaults stay.
 
 Memory at idle with the model loaded: both GPUs ~23.8 of 24.5 GB used, guest ~76 GB RAM used with
 ~33 GB available.

@@ -2,6 +2,15 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-26 (night): first standard benchmark and tuning arms
+
+Ran Strata's `standard-v1` suite on the idle server, then one arm per tuning flag with a fresh restart
+each. Baseline: 2,881–2,938 prompt tok/s at 16K, decode ~110–131. `--adapt-async 1` neutral,
+`--pipeline-windows 2` −10–12% decode, `--prefill auto:32768` −22% prompt at 16K. No config change kept;
+the original `strata-iq3_s.json` was restored (byte-identical, backup at
+`/var/lib/strata/strata-iq3_s.json.orig-2026-10-26`). Results:
+[benchmarks/standard](../benchmarks/standard/README.md).
+
 ## 2026-10-26 (evening): compaction loop again, summary snowball
 
 **Symptom:** the same "generation hit the token cap" loop, now at the 32K cap, retrying every ~4 min
