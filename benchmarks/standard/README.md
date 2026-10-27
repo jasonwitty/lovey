@@ -43,10 +43,39 @@ so concurrent clients just queue.
 - Prompt speed is already above the community 2×3090 report (1,798 tok/s at 19.9K). The 915 tok/s in
   the earlier notes was a first cold prompt right after load, not a steady-state number.
 
+## Power cap: 250 W vs 275 W
+
+2026-10-27, setup defaults, **case closed**, caps set with `nvidia-smi -pl` at runtime. Runs alternated
+250 / 275 / 250 / 275, each after a fresh restart. GPU temp, power, SM clock and throttle reasons were
+sampled every 2 s.
+
+| Cap | Folder | Prompt 4K tok/s | Prompt 16K tok/s | TTFT 16K | Decode short | Decode 4K | Decode 16K |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 250 W | `6a05efdc` | 1,719 | 2,897 | 5.69 s | 122.9 | 112.9 | 108.2 |
+| 275 W | `5c64d992` | 1,742 | 3,030 | 5.44 s | 125.3 | 115.3 | 116.1 |
+| 250 W | `ae1396b5` | 1,712 | 2,887 | 5.71 s | 116.3 | 122.1 | 106.8 |
+| 275 W | `16ea71d0` | 1,743 | 3,016 | 5.46 s | 114.2 | 111.6 | 111.0 |
+
+While busy (samples above 150 W):
+
+| Cap | GPU | Peak temp | Mean / peak W | Mean SM MHz | Power-throttled |
+|---|---|---:|---:|---:|---:|
+| 250 W | 0 | 51°C | 220 / 250 | 1,858 | 62 of 80 samples |
+| 250 W | 1 | 59°C | 223 / 249 | 1,807 | 82 of 86 |
+| 275 W | 0 | 53°C | 228 / 273 | 1,867 | 45 of 78 |
+| 275 W | 1 | 63°C | 239 / 272 | 1,839 | 80 of 87 |
+
+- **275 W: +4.6% prompt speed at 16K** (2,892 → 3,023 tok/s, −0.25 s to first token), +1.6% at 4K. Both
+  repeats agree to within 0.5%, so this is real and not noise.
+- Decode is unchanged within noise; decode isn't power-bound.
+- Cost: +2–4°C peak and +8–16 W mean per card while busy. All 12 sanity checks passed in every run.
+- GPU1 still hits its power limit most of the time at 275 W, so a higher cap would probably buy a
+  little more prompt speed.
+
 ## Not tried yet
 
 - Huge pages for the expert arena: the engine logs `MAP_HUGETLB unavailable (needed 23983 2 MiB pages,
   vm.nr_hugepages=0)`. That would mean reserving ~47 GB of huge pages in the guest (a NixOS change and a
   reboot).
-- Raising the power cap from 250 W toward 300–350 W for prompt speed (gpu-unlock GEMM was +40% at 350 W).
+- Power cap above 275 W (300–350 W). gpu-unlock GEMM was +40% at 350 W, but 275 W gave only +4.6% prompt speed.
 - Other quants.

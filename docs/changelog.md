@@ -2,6 +2,14 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-27: power cap 250 W vs 275 W
+
+With the case closed, alternating runs (250/275/250/275, fresh restart each) gave +4.6% prompt speed at
+16K at 275 W (2,892 → 3,023 tok/s) and +1.6% at 4K; decode was unchanged within noise. Peak temps went
+from 51/59°C to 53/63°C. The cap is **runtime only** (`nvidia-smi -pl 275`), and
+`nvidia-power-limit.service` still sets 250 W at boot. Results:
+[benchmarks/standard](../benchmarks/standard/README.md#power-cap-250-w-vs-275-w).
+
 ## 2026-10-26 (night): first standard benchmark and tuning arms
 
 Ran Strata's `standard-v1` suite on the idle server, then one arm per tuning flag with a fresh restart
