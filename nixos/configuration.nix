@@ -114,10 +114,10 @@
   nix.settings.trusted-users = [ "root" "jason" ];
   systemd.tmpfiles.rules = [ "d /models/strata 0750 strata strata -" ];
 
-  # The API server (setup's run-iq3_s.sh) with offline mode and no downloads. The API key and engine args live in
-  # strata-iq3_s.json, which setup wrote; host 0.0.0.0, port 8080.
-  systemd.services.strata = {
-    description = "Strata inference server (Qwen3.8-Flash-Next IQ3_S)";
+  # The API server (setup's run-<model>.sh) with offline mode and no downloads. The API key and engine args live in
+  # the run config setup wrote; host 0.0.0.0, port 8080. strataConfig picks the active one (repo: strata/README.md).
+  systemd.services.strata = let strataConfig = "strata-iq3_s.json"; in {
+    description = "Strata inference server (${strataConfig})";
     after = [ "network-online.target" "nvidia-persistenced.service" "nvidia-power-limit.service" ];
     wants = [ "network-online.target" ];
     requires = [ "nvidia-persistenced.service" ];
@@ -134,7 +134,7 @@
       User = "strata";
       Group = "strata";
       WorkingDirectory = "/var/lib/strata/Strata";
-      ExecStart = "/var/lib/strata/Strata/.venv/bin/python /var/lib/strata/Strata/serve/server.py --engine strata --config /var/lib/strata/Strata/strata-iq3_s.json --port 8080 --offline";
+      ExecStart = "/var/lib/strata/Strata/.venv/bin/python /var/lib/strata/Strata/serve/server.py --engine strata --config /var/lib/strata/Strata/${strataConfig} --port 8080 --offline";
       Restart = "on-failure";
       RestartSec = 10;
       LimitMEMLOCK = "infinity";  # the expert arena and KV are pinned host memory

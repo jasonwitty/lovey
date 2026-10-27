@@ -50,14 +50,14 @@ Current numbers (standard benchmark, idle): prompt ~1,750 tok/s at 4K and ~2,900
 ```
 nixos/        /etc/nixos on llm-nixos (configuration.nix, gpu-unlock.nix, hardware-configuration.nix)
 proxmox/      files from lovey, at their real paths (etc/..., usr/local/bin/..., root/...)
-strata/       strata-iq3_s.json, the engine config (API key removed)
+strata/       one engine config per model/quant (API key removed); README.md says which is active
 pi/           ~/.pi/agent/models.json, settings.json and extensions/ for the client (API key removed)
 docs/         per-layer notes, rebuild steps and the change log
 benchmarks/   live metric snapshots (passive) and later benchmark runs
 ```
 
 **Secrets are not in this repo** (it is public). The Strata API key lives only in
-`/var/lib/strata/api-key` and `strata-iq3_s.json` on the guest; placeholders are marked `<...>`.
+`/var/lib/strata/api-key` and the `strata-*.json` configs on the guest; placeholders are marked `<...>`.
 
 ## Rebuild order
 

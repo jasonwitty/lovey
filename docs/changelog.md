@@ -2,6 +2,18 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-27: UD-Q4_K_XL installed, configs tracked per model
+
+Downloaded Unsloth's UD-Q4_K_XL (111 GB, SHA-256 checked by setup) to test a bigger quant than IQ3_S: Strata's
+own yardstick puts it at 93.1% same-top-token as Q8_0 vs 87.7% for IQ3_S (mean KL 0.056 vs 0.144). Setup's
+check says all 77 GB of its experts fit in the guest's 110 GB. `setup.sh --no-start` wrote
+`strata-unsloth-ud-q4_k_xl.json` beside `strata-iq3_s.json`, which it left byte-identical (compared with
+the backup in `/var/lib/strata/backup-2026-10-27/`).
+
+Configs are now tracked one file per model in [`strata/`](../strata/README.md), which records which is
+active. `nixos/configuration.nix` picks it with `strataConfig`; pi's `models.json` lists both model ids.
+Still serving IQ3_S until the switch.
+
 ## 2026-10-27: power cap 250 W vs 275 W
 
 With the case closed, alternating runs (250/275/250/275, fresh restart each) gave +4.6% prompt speed at
