@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Husky head at night">
+  <!-- Same geometry as favicon.svg, night palette, plus a plate so it survives a dark tab. -->
+  <path d="M5 13 C5 7.5 7.5 5 13 5 L51 5 C56.5 5 59 7.5 59 13 L59 51 C59 56.5 56.5 59 51 59 L13 59 C7.5 59 5 56.5 5 51 Z" fill="#101a33"/>
+  <circle cx="9.5" cy="9.5" r="1.4" fill="#cdd9ff"/>
+  <circle cx="55" cy="12" r="1.1" fill="#cdd9ff" opacity=".8"/>
+  <circle cx="7" cy="50" r="1" fill="#cdd9ff" opacity=".6"/>
+  <circle cx="56" cy="52" r="1.3" fill="#cdd9ff" opacity=".7"/>
+  <path d="M8 3 L25 20 L11 28 Z" fill="#22304d"/>
+  <path d="M56 3 L39 20 L53 28 Z" fill="#22304d"/>
+  <path d="M11 7 L23 19 L14 25 Z" fill="#4b3f52"/>
+  <path d="M53 7 L41 19 L50 25 Z" fill="#4b3f52"/>
+  <path d="M32 12 C45 12 53 22 53 33 C53 40 50 47 45 52 C41 56 37 58 32 58 C27 58 23 56 19 52 C14 47 11 40 11 33 C11 22 19 12 32 12 Z" fill="#4a5877"/>
+  <path d="M32 12 C45 12 53 22 53 33 L46 29 C43 26 39 26 36 29 L32 35 L28 29 C25 26 21 26 18 29 L11 33 C11 22 19 12 32 12 Z" fill="#2a3654"/>
+  <path d="M32 31 C38 31 43 36 44 42 C45 49 39 56 32 56 C25 56 19 49 20 42 C21 36 26 31 32 31 Z" fill="#dfe8fb"/>
+  <path d="M20 40 C16 40 13 43 13 46 C16 45 19 45 21 46 Z" fill="#dfe8fb"/>
+  <path d="M44 40 C48 40 51 43 51 46 C48 45 45 45 43 46 Z" fill="#dfe8fb"/>
+  <g fill="#8fd8f8" stroke="#0c1428" stroke-width="1.6">
+    <ellipse cx="22.5" cy="34.5" rx="4.2" ry="3.4" transform="rotate(-12 22.5 34.5)"/>
+    <ellipse cx="41.5" cy="34.5" rx="4.2" ry="3.4" transform="rotate(12 41.5 34.5)"/>
+  </g>
+  <circle cx="21.4" cy="33.4" r="1.3" fill="#0c1428"/>
+  <circle cx="42.6" cy="33.4" r="1.3" fill="#0c1428"/>
+  <path d="M32 40 C36.2 40 39.2 42.2 39.2 44.6 C39.2 47.2 36 49 32 49 C28 49 24.8 47.2 24.8 44.6 C24.8 42.2 27.8 40 32 40 Z" fill="#0c1428"/>
+  <path d="M28 51.5 C29.6 50 34.4 50 36 51.5" stroke="#8fa0c4" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+</svg>

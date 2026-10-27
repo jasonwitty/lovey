@@ -1,0 +1,1842 @@
+/* husky-walk — one screen, no frameworks, no network.
+   Everything time-related hangs off ONE dial: --cycle (seconds per gait cycle). */
+
+/* ============================== palette ============================== */
+:root {
+  --page-a: #eef4fb; --page-b: #dbe7f4;
+  --ink: #1c2431; --ink-soft: #4a5a70; --card: #ffffffcc; --card-line: #0b1524;
+  --sky-a: #bfe0f7; --sky-b: #eaf4fb;
+  --sun: #ffd45e; --sun-halo: #ffe9a8; --moon: #f6f2e2; --stars: transparent; --crater: transparent;
+  --hill-far: #a8c6b4; --hill-near: #7fae8e;
+  --trunk: #7a5a44; --canopy: #5f9c6b; --shrub: #4d8a5d; --bush: #3f7a50;
+  --flower-a: #ef8fa8; --flower-b: #f4c65e; --petal-stem: #3d7048;
+  --trail: #c9a97b; --trail-edge: #b3945f; --fleck: #b1906180; --verge: #6ea45f; --grass: #55884a;
+  --coat-mid: #7b8ba3; --coat-dark: #46536a; --coat-light: #a7b5c8; --coat-far: #5b6880;
+  --far-line: #3a445c;
+  --fur-white: #ffffff; --fur-shade: #e3e9f2;
+  --nose: #23262d; --tongue: #e0757f; --ear-inner: #e3aeb6;
+  --iris: #79c2ef; --pupil: #171b22;
+  --collar: #d94f3d; --collar-line: #8d2f22; --tag: #f0c04a;
+  --shadow: #2f3a4d; --dot: #6b5232;
+  --lamp: #33404f; --lamp-glass: #fff0b8; --lamp-glow: transparent;
+  --heart: #e8556d; --tuft: #d8e2ee;
+  --btn: #ffffff; --btn-ink: #22314a; --btn-on: #2f6bd8; --focus: #1b6ef3;
+  color-scheme: light;
+}
+html[data-theme="night"] {
+  --page-a: #0c1424; --page-b: #16233a;
+  --ink: #e7eefb; --ink-soft: #a9bcd6; --card: #16233acc; --card-line: #9fc6ff33;
+  --sky-a: #0c1730; --sky-b: #1b2c4a;
+  --sun: transparent; --sun-halo: transparent; --moon: #f2efe0; --stars: #e9f0ff; --crater: #cfcdba;
+  --hill-far: #1e2c44; --hill-near: #26395a;
+  --trunk: #2a2733; --canopy: #24384f; --shrub: #1f3348; --bush: #1a2c40;
+  --flower-a: #7d5a76; --flower-b: #8a7a55; --petal-stem: #223549;
+  --trail: #464e66; --trail-edge: #363d52; --fleck: #59617a80; --verge: #223550; --grass: #1b2b42;
+  --coat-mid: #48556d; --coat-dark: #2c3549; --coat-light: #6a7791; --coat-far: #333d52;
+  --far-line: #1e2637;
+  --fur-white: #f4f7fc; --fur-shade: #cfd8e8;
+  --nose: #161a21; --tongue: #b8646f; --ear-inner: #7d5f68;
+  --iris: #8fd0f5; --pupil: #0d1118;
+  --collar: #a53a2d; --collar-line: #5e1f16; --tag: #c79b3a;
+  --shadow: #05080f; --dot: #2b3346;
+  --lamp: #1d2735; --lamp-glass: #ffe9a4; --lamp-glow: #ffd98a33;
+  --heart: #ff7d94; --tuft: #aebfd8;
+  --btn: #1d2b44; --btn-ink: #dbe6f7; --btn-on: #4d8bf0; --focus: #7fb4ff;
+  color-scheme: dark;
+}
+
+/* ============================== page chrome ============================== */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  min-height: 100vh;
+  background: radial-gradient(120% 100% at 50% 0%, var(--page-a), var(--page-b) 70%);
+  color: var(--ink);
+  font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  transition: background .5s ease, color .5s ease;
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding: 20px 18px 34px; }
+.head h1 { margin: 0 0 2px; font-size: clamp(20px, 3.4vw, 30px); letter-spacing: -.02em; }
+.head .sub { color: var(--ink-soft); font-weight: 500; }
+.lede { margin: 0 0 14px; max-width: 62ch; color: var(--ink-soft); }
+.lede code { font-size: .92em; background: var(--card); padding: 1px 4px; border-radius: 4px; }
+
+.stage {
+  position: relative; border: 2px solid var(--card-line); border-radius: 14px;
+  background: var(--sky-a); overflow: hidden;
+  box-shadow: 0 18px 40px -22px #0b152499, inset 0 0 0 1px #ffffff1a;
+}
+#scene { display: block; width: 100%; height: auto; }
+/* Phones. The viewBox is locked to 900 x 460, so a 390 px screen would paint a 120 px dog -
+   too small to judge anything. So on narrow screens the stage keeps a taller box and the SVG
+   COVERS it (preserveAspectRatio switched to slice in app.js, same breakpoint), cropping the
+   empty park at both edges. The dog sits in the middle of the strip, so he stays whole. */
+@media (max-width: 860px) {
+  /* 460 / (1 / 0.96) = 479 viewBox units stay visible: wide enough for tail-to-nose, narrow
+     enough that the stage is tall and the dog is roughly 230 px on a 390 px phone. */
+  .stage { aspect-ratio: 1 / 0.96; }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+}
+#scene:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+
+.panel { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; margin-top: 14px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.paces { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn, .pace {
+  font: inherit; font-weight: 600; letter-spacing: .01em;
+  color: var(--btn-ink); background: var(--btn);
+  border: 1.5px solid var(--card-line); border-radius: 999px;
+  padding: 7px 14px; cursor: pointer;
+  box-shadow: 0 2px 0 #0b152426; transition: transform .12s ease, background .2s ease, color .2s ease;
+}
+.btn:hover, .pace:hover { transform: translateY(-1px); }
+.btn:active, .pace:active { transform: translateY(1px); }
+.btn[aria-pressed="true"] { background: var(--btn-on); color: #fff; border-color: var(--btn-on); }
+.pace.is-on { background: var(--btn-on); color: #fff; border-color: var(--btn-on); }
+.btn:focus-visible, .pace:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.stats { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; }
+.stats div { display: flex; gap: 6px; align-items: baseline; }
+.stats dt { margin: 0; color: var(--ink-soft); font-size: 12.5px; text-transform: uppercase; letter-spacing: .07em; }
+.stats dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
+.keys { margin: 0 auto 0 0; color: var(--ink-soft); font-size: 13px; }
+kbd {
+  font: 11px/1 ui-monospace, monospace; border: 1px solid var(--ink-soft); border-bottom-width: 2px;
+  border-radius: 4px; padding: 2px 5px; background: var(--card);
+}
+
+#run-meta {
+  margin-top: 22px; padding-top: 12px; border-top: 1px dashed var(--ink-soft);
+  display: flex; flex-wrap: wrap; gap: 2px 18px;
+  font-size: 12.5px; color: var(--ink-soft);
+}
+#run-meta p { margin: 0; }
+#run-meta span { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ============================== scenery ============================== */
+/* Custom properties only: a <use> clone has no DOM to theme, but inherited
+   custom properties reach the shadow contents of the clone, so both copies paint. */
+#scene .sky { fill: var(--sky-a); }
+/* Scenery strips carry an invisible 900 x 460 marker so the tiling period can be measured.
+   It has to be explicitly unpainted: SVG's initial fill is black, and a black 900 x 460 rect
+   inside every strip buries the whole park. Written WITHOUT a `#scene ` prefix on purpose -
+   the marker is cloned through <use>, and Chromium does not apply ancestor-qualified rules
+   (`#scene .tile`) to <use> shadow content, so the clone would keep its black initial fill.
+   Cloned scenery must only ever be styled with selectors that match the shape itself. */
+.tile { fill: none; stroke: none; }
+.sun, .sun-halo, .moon-crater, .stars, .lamp-glow { transition: opacity .5s ease; }
+.sun { fill: var(--sun); }
+.sun-halo { fill: var(--sun-halo); opacity: .5; }
+.moon-crater { fill: var(--crater); }
+.stars { fill: var(--stars); }
+html[data-theme="night"] .sun { fill: var(--moon); }
+html[data-theme="night"] .sun-halo { fill: var(--moon); opacity: .18; }
+html[data-theme="day"] .moon-crater, html[data-theme="day"] .stars { opacity: 0; }
+html[data-theme="night"] .stars { opacity: 1; }
+.stars circle { fill: var(--stars); }
+
+.hills-far { fill: var(--hill-far); }
+.hills-near { fill: var(--hill-near); }
+.trunk { fill: var(--trunk); }
+.canopy { fill: var(--canopy); }
+.shrub-mid { fill: var(--shrub); }
+.bush { fill: var(--bush); }
+.bush.tall { fill: var(--shrub); }
+.flower .stem { stroke: var(--petal-stem); stroke-width: 2.4; fill: none; }
+.flower .petal { fill: var(--flower-a); }
+.flower .petal.b { fill: var(--flower-b); }
+.trail { fill: var(--trail); }
+.verge { fill: var(--verge); }
+.trail-fleck { fill: var(--fleck); }
+.tuft-grass path { fill: var(--grass); }
+.pawline { stroke: var(--trail-edge); stroke-width: 2; opacity: .8; }
+
+#lamp .lamp-post, #lamp .lamp-frame { fill: var(--lamp); }
+#lamp .lamp-cap { fill: var(--lamp); }
+#lamp .lamp-glass { fill: var(--lamp-glass); }
+#lamp .lamp-arm { stroke: var(--lamp); stroke-width: 4; }
+#lamp .lamp-glow { fill: var(--lamp-glow); }
+html[data-theme="night"] #lamp .lamp-glow { fill: var(--lamp-glow); }
+
+/* ---- four strips, four dials, one keyframe each: -900px = exactly one strip ---- */
+@keyframes glide-far  { from { transform: translateX(0) } to { transform: translateX(-900px) } }
+@keyframes glide-mid  { from { transform: translateX(0) } to { transform: translateX(-900px) } }
+@keyframes glide-near { from { transform: translateX(0) } to { transform: translateX(-900px) } }
+@keyframes glide-dirt { from { transform: translateX(0) } to { transform: translateX(-900px) } }
+.glide {
+  transform-box: view-box; transform-origin: 0 0;
+  animation-timing-function: linear; animation-iteration-count: infinite; will-change: transform;
+}
+.glide-far  { animation-name: glide-far;  animation-duration: var(--glide-far); }
+.glide-mid  { animation-name: glide-mid;  animation-duration: var(--glide-mid); }
+.glide-near { animation-name: glide-near; animation-duration: var(--glide-near); }
+.glide-dirt { animation-name: glide-dirt; animation-duration: var(--glide-dirt); }
+
+/* ============================== pace dials ============================== */
+/* --cycle = one full limb cycle. Everything else is derived from it, so switching
+   pace changes the tempo but never the geometry or the parallax ratios.
+   A full cycle is 2 paces (each foreleg strikes once), so ground speed is
+   stride(82u) * 2 / cycle; the dirt strip therefore repeats every cycle * 5.4. */
+#scene {
+  --glide-far:  calc(var(--cycle) * 78);
+  --glide-mid:  calc(var(--cycle) * 23);
+  --glide-near: calc(var(--cycle) * 9.4);
+  --glide-dirt: calc(var(--cycle) * 5.4);
+  --bob: bob; --bob-t: var(--cycle);
+  --shadow-t: var(--cycle);
+  /* one keyframe set per limb: the targets are ground-frame, so a limb that beats
+     half a cycle later has to be solved against a different point of the bob */
+  --gait-nf-u: wnfu; --gait-nf-l: wnfl; --gait-nf-p: wnfp;
+  --gait-ff-u: wffu; --gait-ff-l: wffl; --gait-ff-p: wffp;
+  --gait-nr-u: wnru; --gait-nr-l: wnrl; --gait-nr-p: wnrp;
+  --gait-fr-u: wfru; --gait-fr-l: wfrl; --gait-fr-p: wfrp;
+  /* diagonal couplets: near fore + FAR hind beat together, then far fore + near hind.
+     A lateral pair would read as a pace, and a husky at this speed trots. */
+  --d-nf: 0s; --d-fr: calc(var(--cycle) * -.02);
+  --d-ff: calc(var(--cycle) * -.5); --d-nr: calc(var(--cycle) * -.52);
+  --sweep-f: 20; --sweep-h: 21;
+}
+#scene[data-speed="stroll"]  { --cycle: 1.06s; }
+#scene[data-speed="walk"]    { --cycle: 0.78s; }
+#scene[data-speed="hop"]     { --cycle: 0.62s; --bob: spring; }
+#scene[data-speed="zoomies"] {
+  --cycle: 0.38s; --bob: bounce; --shadow-t: calc(var(--cycle) * .5);
+  --gait-nf-u: gnfu; --gait-nf-l: gnfl; --gait-nf-p: gnfp;
+  --gait-ff-u: gffu; --gait-ff-l: gffl; --gait-ff-p: gffp;
+  --gait-nr-u: gnru; --gait-nr-l: gnrl; --gait-nr-p: gnrp;
+  --gait-fr-u: gfru; --gait-fr-l: gfrl; --gait-fr-p: gfrp;
+  /* rotatory gallop, one stride per cycle: near fore, far fore, then the hind pair about
+     half a stride later; the topline only climbs once the hind feet are leaving */
+  --d-nf: 0s; --d-ff: calc(var(--cycle) * -.1);
+  --d-nr: calc(var(--cycle) * -.5); --d-fr: calc(var(--cycle) * -.57);
+  --sweep-f: 14; --sweep-h: 17;
+}
+
+/* ============================== rig ============================== */
+/* Rotations only: no scale, no width/length animation anywhere on the rig.
+   transform-box only here - every pivot is then set by the class rules below, and an
+   ID-weighted transform-origin here would silently win over all of them. */
+#scene .dogbob, #scene .leg .u, #scene .leg .l, #scene .leg .p,
+#scene .leg-nf-wrap, #scene .tailstream .u, #scene .tailstream .l, #scene .tailstream .p,
+#scene .headgrp, #scene .eargrp, #scene .tonguegrp, #scene .taggrp, #scene .browgrp,
+#scene .eyegrp .blink, #scene #contact-shadow, #scene .dot, #scene #dog {
+  transform-box: view-box;
+}
+/* pivots, in viewBox units — the pins the IK was solved around */
+.dogbob     { transform-origin: 426px 300px; }
+.leg-fore .u { transform-origin: 498px 214px; }   /* SHOULDER, on the side of the body */
+.leg-fore.leg-ff .u { transform-origin: 478px 212px; }
+.leg-fore .l { transform-origin: 498px 252px; }   /* elbow = second joint, not the hinge */
+.leg-fore.leg-ff .l { transform-origin: 478px 250px; }
+.leg-fore .p { transform-origin: 498px 337px; }   /* wrist: the paw is a third animated part */
+.leg-fore.leg-ff .p { transform-origin: 478px 335px; }
+.leg-hind .u { transform-origin: 400px 236px; }
+.leg-hind.leg-fr .u { transform-origin: 382px 234px; }
+.leg-hind .l { transform-origin: 388px 284px; }
+.leg-hind.leg-fr .l { transform-origin: 370px 282px; }
+.leg-hind .p { transform-origin: 402px 336px; }
+.leg-hind.leg-fr .p { transform-origin: 384px 334px; }
+.tail-a { transform-origin: 338px 206px; }
+.tail-b { transform-origin: 312px 176px; }
+.tail-c { transform-origin: 318px 140px; }
+.headgrp { transform-origin: 528px 214px; }
+.eargrp { transform-origin: 568px 140px; }
+.taggrp { transform-origin: 528px 243px; }
+.tonguegrp { transform-origin: 596px 204px; }
+.browgrp { transform-origin: 585px 162px; }
+.blink { transform-origin: 585px 170px; }
+.leg-nf-wrap { transform-origin: 498px 214px; }
+
+/* ---- limb animation: name and delay are both driven by the pace block ---- */
+.leg .u, .leg .l, .leg .p {
+  animation-duration: var(--cycle); animation-iteration-count: infinite;
+  animation-timing-function: linear; will-change: transform;
+}
+.leg-nf .u { animation-name: var(--gait-nf-u); animation-delay: var(--d-nf); }
+.leg-nf .l { animation-name: var(--gait-nf-l); animation-delay: var(--d-nf); }
+.leg-nf .p { animation-name: var(--gait-nf-p); animation-delay: var(--d-nf); }
+.leg-ff .u { animation-name: var(--gait-ff-u); animation-delay: var(--d-ff); }
+.leg-ff .l { animation-name: var(--gait-ff-l); animation-delay: var(--d-ff); }
+.leg-ff .p { animation-name: var(--gait-ff-p); animation-delay: var(--d-ff); }
+.leg-nr .u { animation-name: var(--gait-nr-u); animation-delay: var(--d-nr); }
+.leg-nr .l { animation-name: var(--gait-nr-l); animation-delay: var(--d-nr); }
+.leg-nr .p { animation-name: var(--gait-nr-p); animation-delay: var(--d-nr); }
+.leg-fr .u { animation-name: var(--gait-fr-u); animation-delay: var(--d-fr); }
+.leg-fr .l { animation-name: var(--gait-fr-l); animation-delay: var(--d-fr); }
+.leg-fr .p { animation-name: var(--gait-fr-p); animation-delay: var(--d-fr); }
+
+/* static fallback pose (also the prefers-reduced-motion still frame): solved by the same
+   IK as the gait, against the body at REST (no bob is running here), at four phases picked
+   inside the stance so all four paws sit on the path with the weight even. */
+#scene {
+  --pose-nf-u: 13.5deg; --pose-nf-l: -25.9deg; --pose-nf-p: 12.4deg; /* sole 343.0 */
+  --pose-ff-u: 26.7deg; --pose-ff-l: -39.0deg; --pose-ff-p: 12.3deg; /* sole 338.0 */
+  --pose-nr-u: 5.4deg; --pose-nr-l: -25.3deg; --pose-nr-p: 19.9deg; /* sole 342.9 */
+  --pose-fr-u: 7.4deg; --pose-fr-l: -23.1deg; --pose-fr-p: 15.8deg; /* sole 338.4 */
+}
+.leg-nf .u { transform: rotate(var(--pose-nf-u)); }
+.leg-nf .l { transform: rotate(var(--pose-nf-l)); }
+.leg-nf .p { transform: rotate(var(--pose-nf-p)); }
+.leg-ff .u { transform: rotate(var(--pose-ff-u)); }
+.leg-ff .l { transform: rotate(var(--pose-ff-l)); }
+.leg-ff .p { transform: rotate(var(--pose-ff-p)); }
+.leg-nr .u { transform: rotate(var(--pose-nr-u)); }
+.leg-nr .l { transform: rotate(var(--pose-nr-l)); }
+.leg-nr .p { transform: rotate(var(--pose-nr-p)); }
+.leg-fr .u { transform: rotate(var(--pose-fr-u)); }
+.leg-fr .l { transform: rotate(var(--pose-fr-l)); }
+.leg-fr .p { transform: rotate(var(--pose-fr-p)); }
+
+/* ---- body bob / spring / gallop spring, all keyed to the same dial ----
+   The @keyframes bob / spring / bounce themselves are GENERATED at the bottom of this file
+   by the rig solver, because the limb keyframes are solved against that exact ride (see the
+   marker). Which one a pace uses is the --bob dial in the pace blocks above. */
+.dogbob { animation-name: var(--bob); animation-duration: var(--bob-t);
+  animation-timing-function: linear; animation-iteration-count: infinite; }
+
+/* ---- contact shadow + per-paw dots (outside #dog, so the bob cannot lift them) ---- */
+@keyframes shadow {
+  0%, 100% { transform: scale(1, 1); opacity: .26; }
+  25%      { transform: scale(.93, .86); opacity: .24; }
+  50%      { transform: scale(1.02, 1.04); opacity: .28; }
+  75%      { transform: scale(.93, .86); opacity: .24; }
+}
+@keyframes dot {
+  0%   { transform: translateX(calc(var(--sweep) * 1px)) scale(.45); opacity: 0;
+         animation-timing-function: cubic-bezier(.2,.8,.4,1); }
+  7%   { transform: translateX(calc(var(--sweep) * .5px)) scale(1); opacity: .4; }
+  38%  { transform: translateX(calc(var(--sweep) * -.75px)) scale(1); opacity: .3; }
+  46%  { transform: translateX(calc(var(--sweep) * -1px)) scale(.55); opacity: 0; }
+  100% { transform: translateX(calc(var(--sweep) * -1px)) scale(.45); opacity: 0; }
+}
+#contact-shadow { fill: var(--shadow); opacity: .26; animation: shadow var(--shadow-t) linear infinite; }
+.dot { fill: var(--dot); }
+.dot-nf, .dot-ff { --sweep: var(--sweep-f); }
+.dot-nr, .dot-fr { --sweep: var(--sweep-h); }
+#contact-shadow { transform-origin: 426px 352px; }
+.dot {
+  transform-box: view-box;
+  animation-name: dot; animation-duration: var(--cycle);
+  animation-timing-function: linear; animation-iteration-count: infinite;
+}
+.dot-nf { transform-origin: 502px 350px; animation-delay: var(--d-nf); }
+.dot-ff { transform-origin: 482px 349px; animation-delay: var(--d-ff); }
+.dot-nr { transform-origin: 409px 350px; animation-delay: var(--d-nr); }
+.dot-fr { transform-origin: 391px 349px; animation-delay: var(--d-fr); }
+
+/* ---- tail: base swings from the body, each section lags the one before ---- */
+@keyframes tail-a {
+  0%   { transform: rotate(-10deg); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  50%  { transform: rotate(11deg); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  100% { transform: rotate(-10deg); }
+}
+@keyframes tail-b {
+  0%   { transform: rotate(-13deg); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  50%  { transform: rotate(14deg); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  100% { transform: rotate(-13deg); }
+}
+@keyframes tail-c {
+  0%   { transform: rotate(-16deg); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  50%  { transform: rotate(18deg); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  100% { transform: rotate(-16deg); }
+}
+.tailstream .u, .tailstream .l, .tailstream .p {
+  animation-duration: calc(var(--cycle) * .5); animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.tail-a { animation-name: tail-a; animation-delay: 0s; }
+.tail-b { animation-name: tail-b; animation-delay: calc(var(--cycle) * .055); }
+.tail-c { animation-name: tail-c; animation-delay: calc(var(--cycle) * .115); }
+
+/* ---- always-alive secondary motion (NOT part of the gait, keeps running on Pause) ---- */
+@keyframes head-look {
+  0%   { transform: rotate(0deg); animation-timing-function: ease-in-out; }
+  18%  { transform: rotate(-3.4deg); animation-timing-function: ease-in-out; }
+  34%  { transform: rotate(.6deg); animation-timing-function: ease-in-out; }
+  56%  { transform: rotate(2.6deg); animation-timing-function: ease-in-out; }
+  78%  { transform: rotate(-1.2deg); animation-timing-function: ease-in-out; }
+  100% { transform: rotate(0deg); }
+}
+@keyframes ear-flick {
+  0%, 62% { transform: rotate(0deg); }
+  66% { transform: rotate(-13deg); animation-timing-function: cubic-bezier(.2,.9,.3,1); }
+  70% { transform: rotate(6deg); }
+  74% { transform: rotate(-6deg); }
+  79% { transform: rotate(0deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes ear-flick-2 {
+  0%, 24% { transform: rotate(0deg); }
+  28% { transform: rotate(9deg); animation-timing-function: cubic-bezier(.2,.9,.3,1); }
+  33% { transform: rotate(-5deg); }
+  38% { transform: rotate(0deg); }
+  100% { transform: rotate(0deg); }
+}
+/* the lid COVERS the eye instead of being stretched over it: no scale anywhere on the rig */
+@keyframes blink-lid {
+  0%, 90% { opacity: 0; }
+  92.5% { opacity: 1; }
+  95.5% { opacity: 1; }
+  97.5%, 100% { opacity: 0; }
+}
+@keyframes blink-eye {
+  0%, 90% { opacity: 1; }
+  92.5% { opacity: 0; }
+  95.5% { opacity: 0; }
+  97.5%, 100% { opacity: 1; }
+}
+@keyframes breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .93; }
+}
+@keyframes tag-swing {
+  0%   { transform: rotate(-9deg); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  50%  { transform: rotate(11deg); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  100% { transform: rotate(-9deg); }
+}
+@keyframes tongue-loll {
+  0%   { transform: rotate(0deg); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  50%  { transform: rotate(9deg) translateY(1px); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes tongue-fly {
+  0%   { transform: rotate(38deg); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  50%  { transform: rotate(62deg); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  100% { transform: rotate(38deg); }
+}
+@keyframes brow-raise {
+  0%, 70% { transform: translateY(0); }
+  78% { transform: translateY(-3px); }
+  88% { transform: translateY(0); }
+  100% { transform: translateY(0); }
+}
+.headgrp { animation: head-look 4.9s ease-in-out infinite; }
+.eargrp { animation: ear-flick 5.3s linear infinite; }
+.tonguegrp { animation: tongue-loll 2.6s ease-in-out infinite; opacity: 0; transition: opacity .45s ease; }
+/* the tongue lolls out only at the fast paces, or right after you pet him */
+#scene[data-speed="zoomies"] .tonguegrp,
+#scene[data-speed="hop"] .tonguegrp,
+#scene.happy .tonguegrp { opacity: 1; }
+.taggrp { animation: tag-swing calc(var(--cycle) * .5) linear infinite; }
+.browgrp { animation: brow-raise 6.1s linear infinite; }
+.blink { opacity: 0; animation: blink-lid 5.7s linear infinite; }
+.eyegrp .open { animation: blink-eye 5.7s linear infinite; }
+#body-fill { animation: breathe 3.4s ease-in-out infinite; }
+#scene[data-speed="zoomies"] .eargrp { animation-name: ear-flick-2; animation-duration: 2.2s; }
+#scene[data-speed="zoomies"] .tonguegrp { animation-name: tongue-fly; animation-duration: calc(var(--cycle) * .5); }
+
+/* ============================== the hop gag ============================== */
+/* One-shot: the RIGHT foreleg (leg-nf) comes off, arcs backwards, lands once on the
+   path behind him and stays gone for as long as hop is selected. Leaving hop restores it. */
+@keyframes hopdrop {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 1;
+         animation-timing-function: cubic-bezier(.3,.02,.6,1); }
+  14%  { transform: translate(-34px, -18px) rotate(-12deg); opacity: 1;
+         animation-timing-function: cubic-bezier(.4,.3,.5,1); }
+  46%  { transform: translate(-128px, -6px) rotate(-30deg); opacity: 1;
+         animation-timing-function: cubic-bezier(.4,.5,.4,1); }
+  72%  { transform: translate(-198px, 3px) rotate(-42deg); opacity: .92; }
+  88%  { transform: translate(-226px, 2px) rotate(-45deg); opacity: .5; }
+  100% { transform: translate(-233px, 2px) rotate(-46deg); opacity: 0; }
+}
+.leg-nf-wrap { animation: hopdrop 1.3s linear 1 both; }
+#scene:not([data-speed="hop"]) .leg-nf-wrap { animation: none; }
+#scene[data-speed="hop"] .leg-nf .u,
+#scene[data-speed="hop"] .leg-nf .l,
+#scene[data-speed="hop"] .leg-nf .p { animation: none; transform: rotate(6deg); }
+#scene[data-speed="hop"] .leg-nf .l { transform: rotate(-24deg); }
+#scene[data-speed="hop"] .leg-nf .p { transform: rotate(14deg); }
+/* The three limbs still on the path keep the walk's phasing: what sells the limp is the
+   missing limb and the spring in the topline, not a re-timed diagonal pair. */
+/* The hop pace changes tempo, the spring in the topline and which leg is missing.
+   It keeps the walk's limb phasing on purpose: the keyframe sets are solved with this
+   delay schedule baked in, so re-phasing here would un-tune the planted paws. */
+
+/* ============================== particles ============================== */
+.heart, .shed { transform-box: view-box; transform-origin: 0 0; will-change: transform, opacity; }
+@keyframes heart-rise {
+  0%   { opacity: 0; transform: translate(calc(var(--x) * 1px), calc(var(--y) * 1px)) scale(calc(var(--s) * .3)); }
+  22%  { opacity: 1; }
+  100% { opacity: 0;
+         transform: translate(calc((var(--x) + var(--dx)) * 1px), calc((var(--y) - var(--rise)) * 1px)) scale(var(--s)); }
+}
+@keyframes shed-fly {
+  0%   { opacity: 0; transform: translate(calc(var(--x) * 1px), calc(var(--y) * 1px)) rotate(0deg) scale(calc(var(--s) * .7)); }
+  14%  { opacity: .95; }
+  100% { opacity: 0;
+         transform: translate(calc((var(--x) + var(--dx)) * 1px), calc((var(--y) + var(--dy)) * 1px))
+                    rotate(calc(var(--rot) * 1deg)) scale(var(--s)); }
+}
+.heart { fill: var(--heart); animation-name: heart-rise; animation-timing-function: ease-out;
+  animation-iteration-count: 1; animation-fill-mode: both; }
+.shed { fill: var(--tuft); animation-name: shed-fly; animation-timing-function: linear;
+  animation-iteration-count: 1; animation-fill-mode: both; }
+#scene[data-paused="true"] .heart { animation-play-state: paused; }
+
+/* ============================== dog coat ============================== */
+.coat-body { fill: var(--coat-mid); stroke: var(--coat-dark); stroke-width: 2.6; stroke-linejoin: round; }
+.coat-saddle { fill: var(--coat-dark); opacity: .82; }
+.coat-flank { fill: var(--coat-light); opacity: .38; }
+.coat-rump { fill: var(--coat-dark); opacity: .3; }
+.coat-mid { fill: var(--coat-mid); stroke: var(--coat-dark); stroke-width: 2; stroke-opacity: .45; }
+.coat-far { fill: var(--coat-far); stroke: var(--far-line); stroke-width: 1.8; }
+.cheek { fill: var(--coat-dark); opacity: .22; }
+.coat-head { fill: var(--coat-mid); stroke: var(--coat-dark); stroke-width: 2.4; stroke-linejoin: round; }
+.bib, .fur-white { fill: var(--fur-white); }
+.bib { stroke: var(--fur-shade); stroke-width: 1.2; }
+.ruff, .chest-fur, .ruff-top { opacity: .97; }
+/* A real plane: a broad, shallow-toned quad from the topline to the underside, hinged at the
+   shoulder pin, so the limb reads as attached to the torso instead of pasted on. Deliberately
+   low contrast - it is a muscle mass riding on the ribcage, not a hatch. */
+.blade { fill: url(#blade-grad); stroke: none; filter: blur(2.4px); }
+.blade-s1 { stop-color: var(--coat-light); stop-opacity: .26; }
+.blade-s2 { stop-color: var(--coat-light); stop-opacity: .12; }
+.blade-s3 { stop-color: var(--coat-light); stop-opacity: 0; }
+.blade-edge { fill: none; stroke: var(--coat-dark); stroke-opacity: .18; stroke-width: 2.2;
+  stroke-linecap: round; filter: blur(0.7px); }
+.pin { fill: var(--coat-dark); opacity: .55; }
+#tail-base-pin, #tail-tip-pin { fill: none; }
+.bone-mid, .bone-far { fill: none; stroke-linecap: round; }
+/* The near limbs cross the torso, so they ride one step lighter than the body and get a
+   soft rim: a wider, darker stroke painted just underneath. Without it a near leg vanishes
+   into the coat mid-swing and the dog reads as three-legged. */
+.bone-mid { stroke: var(--coat-mid); }
+.bone-far { stroke: var(--coat-far); }
+.leg-nf .bone-mid, .leg-nr .bone-mid { stroke: var(--coat-light); }
+.rim { stroke: var(--far-line); opacity: .5; }
+.rim.upper { stroke-width: 24.5; }
+.rim.fore  { stroke-width: 18; }
+.rim.meta  { stroke-width: 15; }
+.rim.femur { stroke-width: 20.5; }
+.rim.shank { stroke-width: 20.5; }
+.rim.met   { stroke-width: 14.5; }
+.upper { stroke-width: 21; }
+.leg-ff .upper { stroke-width: 19; }
+.fore { stroke-width: 14.5; }
+.leg-ff .fore { stroke-width: 13; }
+.femur { stroke-width: 17; }
+.leg-fr .femur { stroke-width: 15; }
+.shank { stroke-width: 17; }
+.leg-fr .shank { stroke-width: 16; }
+.met { stroke-width: 11; }
+.thigh { stroke: var(--coat-dark); stroke-width: 2; }
+.leg-fr .thigh { fill: var(--coat-far); stroke: var(--far-line); }
+.paw-near { fill: var(--fur-white); stroke: var(--fur-shade); stroke-width: 1.6; }
+.paw-far { fill: var(--fur-shade); stroke: var(--far-line); stroke-width: 1.4; }
+.toe { stroke: var(--fur-shade); stroke-width: 1.6; fill: none; }
+.leg-fr .toe { stroke: var(--far-line); }
+.tail-seg { fill: none; stroke: var(--coat-mid); stroke-linecap: round; }
+.t1 { stroke-width: 26; } .t2 { stroke-width: 18; } .t3 { stroke-width: 11; }
+.tail-fluff { fill: var(--fur-white); opacity: .95; }
+.tailstream { opacity: 1; }
+
+.collar-band { fill: var(--collar); stroke: var(--collar-line); stroke-width: 1.6; }
+.collar-ring { stroke: var(--tag); stroke-width: 2.2; fill: none; }
+.collar-tag { fill: var(--tag); stroke: var(--collar-line); stroke-width: 1.4; }
+.nose { fill: var(--nose); }
+.mouth { stroke: var(--coat-dark); stroke-width: 2.2; fill: none; stroke-linecap: round; }
+html[data-theme="night"] .mouth { stroke: var(--fur-shade); }
+.tongue { fill: var(--tongue); stroke: var(--coat-dark); stroke-width: 1; }
+.brow { fill: var(--fur-white); opacity: .85; }
+.eye-white { fill: #fbfdff; stroke: var(--coat-dark); stroke-width: 1.8; }
+.eye-iris { fill: var(--iris); }
+.eye-pupil { fill: var(--pupil); }
+.eye-glint { fill: #ffffff; opacity: .9; }
+.lid { fill: var(--coat-mid); stroke: var(--coat-dark); stroke-width: 1.2; }
+.ear-out { fill: var(--coat-mid); stroke: var(--coat-dark); stroke-width: 2.2; stroke-linejoin: round; }
+.ear-in { fill: var(--ear-inner); }
+.ear-fluff { fill: var(--fur-white); opacity: .8; }
+.ear-far-hint { fill: var(--coat-dark); opacity: .75; }
+
+/* ============================== states ============================== */
+/* Pause stops the GAIT. The animal stays alive: head, ear, blink, breath, tag keep going. */
+#scene[data-paused="true"] .glide,
+#scene[data-paused="true"] .leg .u,
+#scene[data-paused="true"] .leg .l,
+#scene[data-paused="true"] .leg .p,
+#scene[data-paused="true"] .dogbob,
+#scene[data-paused="true"] .tailstream .u,
+#scene[data-paused="true"] .tailstream .l,
+#scene[data-paused="true"] .tailstream .p,
+#scene[data-paused="true"] #contact-shadow,
+#scene[data-paused="true"] .dot { animation-play-state: paused; }
+
+/* Brow lashes: coat, not ink. They give the eye a brow line without a drawn outline. */
+.lash { fill: none; stroke: var(--fur-dark); stroke-width: 2.4; stroke-linecap: round; opacity: .75; }
+
+/* prefers-reduced-motion, or the user chose still: one legible frame, nothing moves. */
+html[data-motion="still"] #scene,
+html[data-motion="still"] #scene * { animation: none !important; }
+html[data-motion="still"] #scene[data-speed="hop"] .leg-nf-wrap { display: none; }
+html[data-motion="auto"] #scene[data-speed="hop"] .leg-nf-wrap { display: inline; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dogbob, .glide, .leg .u, .leg .l, .leg .p, .tailstream .u, .tailstream .l, .tailstream .p,
+  .heart, .shed, .dot, #contact-shadow, .headgrp, .eargrp, .taggrp, .browgrp, .blink,
+  .tonguegrp, #body-fill, .leg-nf-wrap { animation: none !important; }
+  #scene[data-speed="hop"] .leg-nf-wrap { display: none; }
+}
+
+@media (max-width: 700px) {
+  .panel { gap: 10px; }
+  .keys { display: none; }
+  .stats { gap: 4px 14px; }
+}
+
+/* ==================== GENERATED GAIT KEYFRAMES (author-time IK) ==========
+   Output of /tmp/ik2.js - a 2-link IK whose targets are ground-frame and whose
+   .dogbob transform is compensated at every sample. Hand-edit the solver, not this.
+   ================================================================================ */
+
+/* .dogbob's ride. These are THE numbers the gait keyframes above were solved
+   against (EASES/BOB in the generator), which is why the planted paw survives a spring. */
+@keyframes bob {  0% { transform: translate(0px, 0px) rotate(0deg); animation-timing-function: linear; }
+  25% { transform: translate(0px, -2.2px) rotate(-0.3deg); animation-timing-function: linear; }
+  50% { transform: translate(0px, 0px) rotate(0deg); animation-timing-function: linear; }
+  75% { transform: translate(0px, -2.2px) rotate(0.3deg); animation-timing-function: linear; }
+  100% { transform: translate(0px, 0px) rotate(0deg); }}
+@keyframes spring {  0% { transform: translate(0px, 1px) rotate(0deg); animation-timing-function: cubic-bezier(0.3,0.05,0.6,1); }
+  25% { transform: translate(-1.2px, -3px) rotate(-1.1deg); animation-timing-function: cubic-bezier(0.4,0.4,0.2,1); }
+  50% { transform: translate(0px, 1px) rotate(0deg); animation-timing-function: cubic-bezier(0.3,0.05,0.6,1); }
+  75% { transform: translate(1.2px, -3px) rotate(1.1deg); animation-timing-function: cubic-bezier(0.4,0.4,0.2,1); }
+  100% { transform: translate(0px, 1px) rotate(0deg); }}
+@keyframes bounce {  0% { transform: translate(0px, 1px) rotate(0.5deg); animation-timing-function: linear; }
+  26% { transform: translate(0px, 1px) rotate(0deg); animation-timing-function: linear; }
+  52% { transform: translate(0px, 0px) rotate(-0.7deg); animation-timing-function: cubic-bezier(0.2,0.8,0.4,1); }
+  76% { transform: translate(0px, -4px) rotate(-1.9deg); animation-timing-function: cubic-bezier(0.6,0,0.75,0.4); }
+  92% { transform: translate(0px, -2px) rotate(0.4deg); animation-timing-function: linear; }
+  100% { transform: translate(0px, 1px) rotate(0.5deg); }}
+
+/* walk / stroll / hop (trot) - nf, delay 0 cycle, 50 samples, 0 out of reach */
+@keyframes wnfu {  0% { transform: rotate(-3.5deg); animation-timing-function: linear; }
+  2% { transform: rotate(-2.3deg); animation-timing-function: linear; }
+  4% { transform: rotate(-1.4deg); animation-timing-function: linear; }
+  6% { transform: rotate(-0.7deg); animation-timing-function: linear; }
+  8% { transform: rotate(-0.2deg); animation-timing-function: linear; }
+  10% { transform: rotate(0.2deg); animation-timing-function: linear; }
+  12% { transform: rotate(0.2deg); animation-timing-function: linear; }
+  14% { transform: rotate(3.7deg); animation-timing-function: linear; }
+  16% { transform: rotate(6.7deg); animation-timing-function: linear; }
+  18% { transform: rotate(9.3deg); animation-timing-function: linear; }
+  20% { transform: rotate(11.5deg); animation-timing-function: linear; }
+  22% { transform: rotate(13.5deg); animation-timing-function: linear; }
+  24% { transform: rotate(15.9deg); animation-timing-function: linear; }
+  26% { transform: rotate(18.6deg); animation-timing-function: linear; }
+  28% { transform: rotate(21.0deg); animation-timing-function: linear; }
+  30% { transform: rotate(23.0deg); animation-timing-function: linear; }
+  32% { transform: rotate(24.7deg); animation-timing-function: linear; }
+  34% { transform: rotate(26.1deg); animation-timing-function: linear; }
+  36% { transform: rotate(31.9deg); animation-timing-function: linear; }
+  38% { transform: rotate(37.0deg); animation-timing-function: linear; }
+  40% { transform: rotate(41.4deg); animation-timing-function: linear; }
+  42% { transform: rotate(45.4deg); animation-timing-function: linear; }
+  44% { transform: rotate(49.0deg); animation-timing-function: linear; }
+  46% { transform: rotate(52.2deg); animation-timing-function: linear; }
+  48% { transform: rotate(52.2deg); animation-timing-function: linear; }
+  50% { transform: rotate(52.2deg); animation-timing-function: linear; }
+  52% { transform: rotate(52.0deg); animation-timing-function: linear; }
+  54% { transform: rotate(51.6deg); animation-timing-function: linear; }
+  56% { transform: rotate(50.6deg); animation-timing-function: linear; }
+  58% { transform: rotate(51.9deg); animation-timing-function: linear; }
+  60% { transform: rotate(54.0deg); animation-timing-function: linear; }
+  62% { transform: rotate(52.7deg); animation-timing-function: linear; }
+  64% { transform: rotate(47.3deg); animation-timing-function: linear; }
+  66% { transform: rotate(40.9deg); animation-timing-function: linear; }
+  68% { transform: rotate(36.0deg); animation-timing-function: linear; }
+  70% { transform: rotate(30.2deg); animation-timing-function: linear; }
+  72% { transform: rotate(24.1deg); animation-timing-function: linear; }
+  74% { transform: rotate(18.6deg); animation-timing-function: linear; }
+  76% { transform: rotate(13.3deg); animation-timing-function: linear; }
+  78% { transform: rotate(9.6deg); animation-timing-function: linear; }
+  80% { transform: rotate(9.0deg); animation-timing-function: linear; }
+  82% { transform: rotate(7.9deg); animation-timing-function: linear; }
+  84% { transform: rotate(7.6deg); animation-timing-function: linear; }
+  86% { transform: rotate(5.3deg); animation-timing-function: linear; }
+  88% { transform: rotate(4.0deg); animation-timing-function: linear; }
+  90% { transform: rotate(2.5deg); animation-timing-function: linear; }
+  92% { transform: rotate(0.8deg); animation-timing-function: linear; }
+  94% { transform: rotate(-0.8deg); animation-timing-function: linear; }
+  96% { transform: rotate(-2.2deg); animation-timing-function: linear; }
+  98% { transform: rotate(-3.1deg); animation-timing-function: linear; }
+  100% { transform: rotate(-3.5deg); animation-timing-function: linear; }}
+@keyframes wnfl {  0% { transform: rotate(-19.9deg); animation-timing-function: linear; }
+  2% { transform: rotate(-20.1deg); animation-timing-function: linear; }
+  4% { transform: rotate(-20.0deg); animation-timing-function: linear; }
+  6% { transform: rotate(-19.7deg); animation-timing-function: linear; }
+  8% { transform: rotate(-19.0deg); animation-timing-function: linear; }
+  10% { transform: rotate(-18.0deg); animation-timing-function: linear; }
+  12% { transform: rotate(-16.7deg); animation-timing-function: linear; }
+  14% { transform: rotate(-19.8deg); animation-timing-function: linear; }
+  16% { transform: rotate(-22.1deg); animation-timing-function: linear; }
+  18% { transform: rotate(-23.8deg); animation-timing-function: linear; }
+  20% { transform: rotate(-25.1deg); animation-timing-function: linear; }
+  22% { transform: rotate(-25.9deg); animation-timing-function: linear; }
+  24% { transform: rotate(-27.2deg); animation-timing-function: linear; }
+  26% { transform: rotate(-28.6deg); animation-timing-function: linear; }
+  28% { transform: rotate(-29.5deg); animation-timing-function: linear; }
+  30% { transform: rotate(-29.9deg); animation-timing-function: linear; }
+  32% { transform: rotate(-29.8deg); animation-timing-function: linear; }
+  34% { transform: rotate(-29.3deg); animation-timing-function: linear; }
+  36% { transform: rotate(-34.9deg); animation-timing-function: linear; }
+  38% { transform: rotate(-39.3deg); animation-timing-function: linear; }
+  40% { transform: rotate(-42.9deg); animation-timing-function: linear; }
+  42% { transform: rotate(-45.7deg); animation-timing-function: linear; }
+  44% { transform: rotate(-47.9deg); animation-timing-function: linear; }
+  46% { transform: rotate(-49.6deg); animation-timing-function: linear; }
+  48% { transform: rotate(-49.9deg); animation-timing-function: linear; }
+  50% { transform: rotate(-50.7deg); animation-timing-function: linear; }
+  52% { transform: rotate(-51.7deg); animation-timing-function: linear; }
+  54% { transform: rotate(-52.9deg); animation-timing-function: linear; }
+  56% { transform: rotate(-54.1deg); animation-timing-function: linear; }
+  58% { transform: rotate(-58.8deg); animation-timing-function: linear; }
+  60% { transform: rotate(-68.0deg); animation-timing-function: linear; }
+  62% { transform: rotate(-75.8deg); animation-timing-function: linear; }
+  64% { transform: rotate(-80.2deg); animation-timing-function: linear; }
+  66% { transform: rotate(-80.9deg); animation-timing-function: linear; }
+  68% { transform: rotate(-80.6deg); animation-timing-function: linear; }
+  70% { transform: rotate(-79.1deg); animation-timing-function: linear; }
+  72% { transform: rotate(-75.5deg); animation-timing-function: linear; }
+  74% { transform: rotate(-69.4deg); animation-timing-function: linear; }
+  76% { transform: rotate(-63.3deg); animation-timing-function: linear; }
+  78% { transform: rotate(-57.8deg); animation-timing-function: linear; }
+  80% { transform: rotate(-53.6deg); animation-timing-function: linear; }
+  82% { transform: rotate(-49.2deg); animation-timing-function: linear; }
+  84% { transform: rotate(-46.7deg); animation-timing-function: linear; }
+  86% { transform: rotate(-40.6deg); animation-timing-function: linear; }
+  88% { transform: rotate(-36.4deg); animation-timing-function: linear; }
+  90% { transform: rotate(-32.2deg); animation-timing-function: linear; }
+  92% { transform: rotate(-28.4deg); animation-timing-function: linear; }
+  94% { transform: rotate(-25.0deg); animation-timing-function: linear; }
+  96% { transform: rotate(-22.3deg); animation-timing-function: linear; }
+  98% { transform: rotate(-20.5deg); animation-timing-function: linear; }
+  100% { transform: rotate(-19.9deg); animation-timing-function: linear; }}
+@keyframes wnfp {  0% { transform: rotate(13.4deg); animation-timing-function: linear; }
+  2% { transform: rotate(14.1deg); animation-timing-function: linear; }
+  4% { transform: rotate(14.8deg); animation-timing-function: linear; }
+  6% { transform: rotate(15.3deg); animation-timing-function: linear; }
+  8% { transform: rotate(15.8deg); animation-timing-function: linear; }
+  10% { transform: rotate(16.2deg); animation-timing-function: linear; }
+  12% { transform: rotate(16.5deg); animation-timing-function: linear; }
+  14% { transform: rotate(16.1deg); animation-timing-function: linear; }
+  16% { transform: rotate(15.4deg); animation-timing-function: linear; }
+  18% { transform: rotate(14.6deg); animation-timing-function: linear; }
+  20% { transform: rotate(13.6deg); animation-timing-function: linear; }
+  22% { transform: rotate(12.4deg); animation-timing-function: linear; }
+  24% { transform: rotate(11.3deg); animation-timing-function: linear; }
+  26% { transform: rotate(10.0deg); animation-timing-function: linear; }
+  28% { transform: rotate(8.5deg); animation-timing-function: linear; }
+  30% { transform: rotate(6.9deg); animation-timing-function: linear; }
+  32% { transform: rotate(5.1deg); animation-timing-function: linear; }
+  34% { transform: rotate(3.2deg); animation-timing-function: linear; }
+  36% { transform: rotate(5.7deg); animation-timing-function: linear; }
+  38% { transform: rotate(7.7deg); animation-timing-function: linear; }
+  40% { transform: rotate(9.4deg); animation-timing-function: linear; }
+  42% { transform: rotate(10.9deg); animation-timing-function: linear; }
+  44% { transform: rotate(12.2deg); animation-timing-function: linear; }
+  46% { transform: rotate(13.3deg); animation-timing-function: linear; }
+  48% { transform: rotate(13.0deg); animation-timing-function: linear; }
+  50% { transform: rotate(12.1deg); animation-timing-function: linear; }
+  52% { transform: rotate(10.8deg); animation-timing-function: linear; }
+  54% { transform: rotate(8.7deg); animation-timing-function: linear; }
+  56% { transform: rotate(6.0deg); animation-timing-function: linear; }
+  58% { transform: rotate(3.3deg); animation-timing-function: linear; }
+  60% { transform: rotate(6.2deg); animation-timing-function: linear; }
+  62% { transform: rotate(12.3deg); animation-timing-function: linear; }
+  64% { transform: rotate(18.6deg); animation-timing-function: linear; }
+  66% { transform: rotate(24.3deg); animation-timing-function: linear; }
+  68% { transform: rotate(29.5deg); animation-timing-function: linear; }
+  70% { transform: rotate(34.5deg); animation-timing-function: linear; }
+  72% { transform: rotate(38.3deg); animation-timing-function: linear; }
+  74% { transform: rotate(40.5deg); animation-timing-function: linear; }
+  76% { transform: rotate(42.3deg); animation-timing-function: linear; }
+  78% { transform: rotate(43.0deg); animation-timing-function: linear; }
+  80% { transform: rotate(42.0deg); animation-timing-function: linear; }
+  82% { transform: rotate(41.0deg); animation-timing-function: linear; }
+  84% { transform: rotate(40.6deg); animation-timing-function: linear; }
+  86% { transform: rotate(34.8deg); animation-timing-function: linear; }
+  88% { transform: rotate(29.1deg); animation-timing-function: linear; }
+  90% { transform: rotate(24.4deg); animation-timing-function: linear; }
+  92% { transform: rotate(20.4deg); animation-timing-function: linear; }
+  94% { transform: rotate(17.4deg); animation-timing-function: linear; }
+  96% { transform: rotate(15.1deg); animation-timing-function: linear; }
+  98% { transform: rotate(13.8deg); animation-timing-function: linear; }
+  100% { transform: rotate(13.4deg); animation-timing-function: linear; }}
+/* walk / stroll / hop (trot) - ff, delay -0.5 cycle, 50 samples, 6 out of reach */
+@keyframes wffu {  0% { transform: rotate(-15.5deg); animation-timing-function: linear; }
+  2% { transform: rotate(-14.5deg); animation-timing-function: linear; }
+  4% { transform: rotate(-13.6deg); animation-timing-function: linear; }
+  6% { transform: rotate(-12.6deg); animation-timing-function: linear; }
+  8% { transform: rotate(-11.7deg); animation-timing-function: linear; }
+  10% { transform: rotate(-10.7deg); animation-timing-function: linear; }
+  12% { transform: rotate(-9.7deg); animation-timing-function: linear; }
+  14% { transform: rotate(-7.9deg); animation-timing-function: linear; }
+  16% { transform: rotate(-2.5deg); animation-timing-function: linear; }
+  18% { transform: rotate(1.6deg); animation-timing-function: linear; }
+  20% { transform: rotate(5.0deg); animation-timing-function: linear; }
+  22% { transform: rotate(8.1deg); animation-timing-function: linear; }
+  24% { transform: rotate(11.5deg); animation-timing-function: linear; }
+  26% { transform: rotate(15.3deg); animation-timing-function: linear; }
+  28% { transform: rotate(18.6deg); animation-timing-function: linear; }
+  30% { transform: rotate(21.6deg); animation-timing-function: linear; }
+  32% { transform: rotate(24.3deg); animation-timing-function: linear; }
+  34% { transform: rotate(26.7deg); animation-timing-function: linear; }
+  36% { transform: rotate(32.3deg); animation-timing-function: linear; }
+  38% { transform: rotate(37.3deg); animation-timing-function: linear; }
+  40% { transform: rotate(41.9deg); animation-timing-function: linear; }
+  42% { transform: rotate(46.1deg); animation-timing-function: linear; }
+  44% { transform: rotate(50.0deg); animation-timing-function: linear; }
+  46% { transform: rotate(53.6deg); animation-timing-function: linear; }
+  48% { transform: rotate(53.5deg); animation-timing-function: linear; }
+  50% { transform: rotate(53.3deg); animation-timing-function: linear; }
+  52% { transform: rotate(52.9deg); animation-timing-function: linear; }
+  54% { transform: rotate(52.1deg); animation-timing-function: linear; }
+  56% { transform: rotate(50.7deg); animation-timing-function: linear; }
+  58% { transform: rotate(50.9deg); animation-timing-function: linear; }
+  60% { transform: rotate(50.4deg); animation-timing-function: linear; }
+  62% { transform: rotate(46.0deg); animation-timing-function: linear; }
+  64% { transform: rotate(37.7deg); animation-timing-function: linear; }
+  66% { transform: rotate(29.2deg); animation-timing-function: linear; }
+  68% { transform: rotate(23.0deg); animation-timing-function: linear; }
+  70% { transform: rotate(16.0deg); animation-timing-function: linear; }
+  72% { transform: rotate(9.0deg); animation-timing-function: linear; }
+  74% { transform: rotate(3.0deg); animation-timing-function: linear; }
+  76% { transform: rotate(-3.0deg); animation-timing-function: linear; }
+  78% { transform: rotate(-7.3deg); animation-timing-function: linear; }
+  80% { transform: rotate(-7.6deg); animation-timing-function: linear; }
+  82% { transform: rotate(-8.6deg); animation-timing-function: linear; }
+  84% { transform: rotate(-8.8deg); animation-timing-function: linear; }
+  86% { transform: rotate(-11.5deg); animation-timing-function: linear; }
+  88% { transform: rotate(-13.3deg); animation-timing-function: linear; }
+  90% { transform: rotate(-16.3deg); animation-timing-function: linear; }
+  92% { transform: rotate(-17.2deg); animation-timing-function: linear; }
+  94% { transform: rotate(-16.4deg); animation-timing-function: linear; }
+  96% { transform: rotate(-15.9deg); animation-timing-function: linear; }
+  98% { transform: rotate(-15.6deg); animation-timing-function: linear; }
+  100% { transform: rotate(-15.5deg); animation-timing-function: linear; }}
+@keyframes wffl {  0% { transform: rotate(-11.1deg); animation-timing-function: linear; }
+  2% { transform: rotate(-11.1deg); animation-timing-function: linear; }
+  4% { transform: rotate(-11.1deg); animation-timing-function: linear; }
+  6% { transform: rotate(-11.1deg); animation-timing-function: linear; }
+  8% { transform: rotate(-11.2deg); animation-timing-function: linear; }
+  10% { transform: rotate(-11.2deg); animation-timing-function: linear; }
+  12% { transform: rotate(-11.2deg); animation-timing-function: linear; }
+  14% { transform: rotate(-11.9deg); animation-timing-function: linear; }
+  16% { transform: rotate(-17.8deg); animation-timing-function: linear; }
+  18% { transform: rotate(-21.7deg); animation-timing-function: linear; }
+  20% { transform: rotate(-24.8deg); animation-timing-function: linear; }
+  22% { transform: rotate(-27.1deg); animation-timing-function: linear; }
+  24% { transform: rotate(-29.9deg); animation-timing-function: linear; }
+  26% { transform: rotate(-32.8deg); animation-timing-function: linear; }
+  28% { transform: rotate(-35.0deg); animation-timing-function: linear; }
+  30% { transform: rotate(-36.8deg); animation-timing-function: linear; }
+  32% { transform: rotate(-38.1deg); animation-timing-function: linear; }
+  34% { transform: rotate(-39.0deg); animation-timing-function: linear; }
+  36% { transform: rotate(-44.3deg); animation-timing-function: linear; }
+  38% { transform: rotate(-48.6deg); animation-timing-function: linear; }
+  40% { transform: rotate(-52.3deg); animation-timing-function: linear; }
+  42% { transform: rotate(-55.4deg); animation-timing-function: linear; }
+  44% { transform: rotate(-58.0deg); animation-timing-function: linear; }
+  46% { transform: rotate(-60.1deg); animation-timing-function: linear; }
+  48% { transform: rotate(-60.3deg); animation-timing-function: linear; }
+  50% { transform: rotate(-60.8deg); animation-timing-function: linear; }
+  52% { transform: rotate(-61.6deg); animation-timing-function: linear; }
+  54% { transform: rotate(-62.4deg); animation-timing-function: linear; }
+  56% { transform: rotate(-63.1deg); animation-timing-function: linear; }
+  58% { transform: rotate(-66.4deg); animation-timing-function: linear; }
+  60% { transform: rotate(-72.5deg); animation-timing-function: linear; }
+  62% { transform: rotate(-76.9deg); animation-timing-function: linear; }
+  64% { transform: rotate(-77.4deg); animation-timing-function: linear; }
+  66% { transform: rotate(-75.3deg); animation-timing-function: linear; }
+  68% { transform: rotate(-73.1deg); animation-timing-function: linear; }
+  70% { transform: rotate(-69.6deg); animation-timing-function: linear; }
+  72% { transform: rotate(-64.3deg); animation-timing-function: linear; }
+  74% { transform: rotate(-57.0deg); animation-timing-function: linear; }
+  76% { transform: rotate(-49.4deg); animation-timing-function: linear; }
+  78% { transform: rotate(-42.8deg); animation-timing-function: linear; }
+  80% { transform: rotate(-39.0deg); animation-timing-function: linear; }
+  82% { transform: rotate(-34.7deg); animation-timing-function: linear; }
+  84% { transform: rotate(-32.2deg); animation-timing-function: linear; }
+  86% { transform: rotate(-25.4deg); animation-timing-function: linear; }
+  88% { transform: rotate(-20.2deg); animation-timing-function: linear; }
+  90% { transform: rotate(-14.1deg); animation-timing-function: linear; }
+  92% { transform: rotate(-11.2deg); animation-timing-function: linear; }
+  94% { transform: rotate(-11.1deg); animation-timing-function: linear; }
+  96% { transform: rotate(-11.1deg); animation-timing-function: linear; }
+  98% { transform: rotate(-11.1deg); animation-timing-function: linear; }
+  100% { transform: rotate(-11.1deg); animation-timing-function: linear; }}
+@keyframes wffp {  0% { transform: rotate(16.6deg); animation-timing-function: linear; }
+  2% { transform: rotate(17.3deg); animation-timing-function: linear; }
+  4% { transform: rotate(18.1deg); animation-timing-function: linear; }
+  6% { transform: rotate(18.8deg); animation-timing-function: linear; }
+  8% { transform: rotate(19.5deg); animation-timing-function: linear; }
+  10% { transform: rotate(20.2deg); animation-timing-function: linear; }
+  12% { transform: rotate(20.9deg); animation-timing-function: linear; }
+  14% { transform: rotate(19.8deg); animation-timing-function: linear; }
+  16% { transform: rotate(20.3deg); animation-timing-function: linear; }
+  18% { transform: rotate(20.2deg); animation-timing-function: linear; }
+  20% { transform: rotate(19.7deg); animation-timing-function: linear; }
+  22% { transform: rotate(19.1deg); animation-timing-function: linear; }
+  24% { transform: rotate(18.4deg); animation-timing-function: linear; }
+  26% { transform: rotate(17.5deg); animation-timing-function: linear; }
+  28% { transform: rotate(16.4deg); animation-timing-function: linear; }
+  30% { transform: rotate(15.2deg); animation-timing-function: linear; }
+  32% { transform: rotate(13.8deg); animation-timing-function: linear; }
+  34% { transform: rotate(12.3deg); animation-timing-function: linear; }
+  36% { transform: rotate(14.6deg); animation-timing-function: linear; }
+  38% { transform: rotate(16.7deg); animation-timing-function: linear; }
+  40% { transform: rotate(18.4deg); animation-timing-function: linear; }
+  42% { transform: rotate(20.0deg); animation-timing-function: linear; }
+  44% { transform: rotate(21.3deg); animation-timing-function: linear; }
+  46% { transform: rotate(22.5deg); animation-timing-function: linear; }
+  48% { transform: rotate(22.1deg); animation-timing-function: linear; }
+  50% { transform: rotate(21.2deg); animation-timing-function: linear; }
+  52% { transform: rotate(19.8deg); animation-timing-function: linear; }
+  54% { transform: rotate(17.7deg); animation-timing-function: linear; }
+  56% { transform: rotate(14.9deg); animation-timing-function: linear; }
+  58% { transform: rotate(11.9deg); animation-timing-function: linear; }
+  60% { transform: rotate(14.4deg); animation-timing-function: linear; }
+  62% { transform: rotate(20.0deg); animation-timing-function: linear; }
+  64% { transform: rotate(25.6deg); animation-timing-function: linear; }
+  66% { transform: rotate(30.4deg); animation-timing-function: linear; }
+  68% { transform: rotate(35.0deg); animation-timing-function: linear; }
+  70% { transform: rotate(39.2deg); animation-timing-function: linear; }
+  72% { transform: rotate(42.2deg); animation-timing-function: linear; }
+  74% { transform: rotate(43.7deg); animation-timing-function: linear; }
+  76% { transform: rotate(44.7deg); animation-timing-function: linear; }
+  78% { transform: rotate(44.9deg); animation-timing-function: linear; }
+  80% { transform: rotate(44.0deg); animation-timing-function: linear; }
+  82% { transform: rotate(42.9deg); animation-timing-function: linear; }
+  84% { transform: rotate(42.5deg); animation-timing-function: linear; }
+  86% { transform: rotate(36.4deg); animation-timing-function: linear; }
+  88% { transform: rotate(30.4deg); animation-timing-function: linear; }
+  90% { transform: rotate(24.9deg); animation-timing-function: linear; }
+  92% { transform: rotate(21.2deg); animation-timing-function: linear; }
+  94% { transform: rotate(19.1deg); animation-timing-function: linear; }
+  96% { transform: rotate(17.7deg); animation-timing-function: linear; }
+  98% { transform: rotate(16.9deg); animation-timing-function: linear; }
+  100% { transform: rotate(16.6deg); animation-timing-function: linear; }}
+/* walk / stroll / hop (trot) - nr, delay -0.52 cycle, 50 samples, 0 out of reach */
+@keyframes wnru {  0% { transform: rotate(-14.1deg); animation-timing-function: linear; }
+  2% { transform: rotate(-12.3deg); animation-timing-function: linear; }
+  4% { transform: rotate(-10.7deg); animation-timing-function: linear; }
+  6% { transform: rotate(-9.1deg); animation-timing-function: linear; }
+  8% { transform: rotate(-7.6deg); animation-timing-function: linear; }
+  10% { transform: rotate(-6.1deg); animation-timing-function: linear; }
+  12% { transform: rotate(-4.7deg); animation-timing-function: linear; }
+  14% { transform: rotate(-2.1deg); animation-timing-function: linear; }
+  16% { transform: rotate(0.5deg); animation-timing-function: linear; }
+  18% { transform: rotate(2.9deg); animation-timing-function: linear; }
+  20% { transform: rotate(5.2deg); animation-timing-function: linear; }
+  22% { transform: rotate(7.4deg); animation-timing-function: linear; }
+  24% { transform: rotate(9.8deg); animation-timing-function: linear; }
+  26% { transform: rotate(12.4deg); animation-timing-function: linear; }
+  28% { transform: rotate(14.8deg); animation-timing-function: linear; }
+  30% { transform: rotate(17.1deg); animation-timing-function: linear; }
+  32% { transform: rotate(19.3deg); animation-timing-function: linear; }
+  34% { transform: rotate(21.3deg); animation-timing-function: linear; }
+  36% { transform: rotate(25.0deg); animation-timing-function: linear; }
+  38% { transform: rotate(28.6deg); animation-timing-function: linear; }
+  40% { transform: rotate(32.0deg); animation-timing-function: linear; }
+  42% { transform: rotate(35.2deg); animation-timing-function: linear; }
+  44% { transform: rotate(38.3deg); animation-timing-function: linear; }
+  46% { transform: rotate(41.2deg); animation-timing-function: linear; }
+  48% { transform: rotate(41.2deg); animation-timing-function: linear; }
+  50% { transform: rotate(41.3deg); animation-timing-function: linear; }
+  52% { transform: rotate(41.2deg); animation-timing-function: linear; }
+  54% { transform: rotate(41.1deg); animation-timing-function: linear; }
+  56% { transform: rotate(40.9deg); animation-timing-function: linear; }
+  58% { transform: rotate(40.4deg); animation-timing-function: linear; }
+  60% { transform: rotate(41.3deg); animation-timing-function: linear; }
+  62% { transform: rotate(35.7deg); animation-timing-function: linear; }
+  64% { transform: rotate(26.5deg); animation-timing-function: linear; }
+  66% { transform: rotate(14.5deg); animation-timing-function: linear; }
+  68% { transform: rotate(5.1deg); animation-timing-function: linear; }
+  70% { transform: rotate(1.5deg); animation-timing-function: linear; }
+  72% { transform: rotate(-2.1deg); animation-timing-function: linear; }
+  74% { transform: rotate(-5.4deg); animation-timing-function: linear; }
+  76% { transform: rotate(-8.0deg); animation-timing-function: linear; }
+  78% { transform: rotate(-10.5deg); animation-timing-function: linear; }
+  80% { transform: rotate(-12.9deg); animation-timing-function: linear; }
+  82% { transform: rotate(-13.0deg); animation-timing-function: linear; }
+  84% { transform: rotate(-12.6deg); animation-timing-function: linear; }
+  86% { transform: rotate(-11.9deg); animation-timing-function: linear; }
+  88% { transform: rotate(-12.4deg); animation-timing-function: linear; }
+  90% { transform: rotate(-13.1deg); animation-timing-function: linear; }
+  92% { transform: rotate(-13.4deg); animation-timing-function: linear; }
+  94% { transform: rotate(-13.7deg); animation-timing-function: linear; }
+  96% { transform: rotate(-13.9deg); animation-timing-function: linear; }
+  98% { transform: rotate(-14.0deg); animation-timing-function: linear; }
+  100% { transform: rotate(-14.1deg); animation-timing-function: linear; }}
+@keyframes wnrl {  0% { transform: rotate(-15.6deg); animation-timing-function: linear; }
+  2% { transform: rotate(-16.6deg); animation-timing-function: linear; }
+  4% { transform: rotate(-17.4deg); animation-timing-function: linear; }
+  6% { transform: rotate(-18.1deg); animation-timing-function: linear; }
+  8% { transform: rotate(-18.7deg); animation-timing-function: linear; }
+  10% { transform: rotate(-19.1deg); animation-timing-function: linear; }
+  12% { transform: rotate(-19.3deg); animation-timing-function: linear; }
+  14% { transform: rotate(-21.1deg); animation-timing-function: linear; }
+  16% { transform: rotate(-22.6deg); animation-timing-function: linear; }
+  18% { transform: rotate(-23.9deg); animation-timing-function: linear; }
+  20% { transform: rotate(-24.9deg); animation-timing-function: linear; }
+  22% { transform: rotate(-25.6deg); animation-timing-function: linear; }
+  24% { transform: rotate(-26.6deg); animation-timing-function: linear; }
+  26% { transform: rotate(-27.6deg); animation-timing-function: linear; }
+  28% { transform: rotate(-28.3deg); animation-timing-function: linear; }
+  30% { transform: rotate(-28.7deg); animation-timing-function: linear; }
+  32% { transform: rotate(-28.9deg); animation-timing-function: linear; }
+  34% { transform: rotate(-28.8deg); animation-timing-function: linear; }
+  36% { transform: rotate(-32.0deg); animation-timing-function: linear; }
+  38% { transform: rotate(-34.7deg); animation-timing-function: linear; }
+  40% { transform: rotate(-37.1deg); animation-timing-function: linear; }
+  42% { transform: rotate(-39.1deg); animation-timing-function: linear; }
+  44% { transform: rotate(-40.7deg); animation-timing-function: linear; }
+  46% { transform: rotate(-42.0deg); animation-timing-function: linear; }
+  48% { transform: rotate(-42.3deg); animation-timing-function: linear; }
+  50% { transform: rotate(-42.9deg); animation-timing-function: linear; }
+  52% { transform: rotate(-44.0deg); animation-timing-function: linear; }
+  54% { transform: rotate(-45.3deg); animation-timing-function: linear; }
+  56% { transform: rotate(-46.9deg); animation-timing-function: linear; }
+  58% { transform: rotate(-48.7deg); animation-timing-function: linear; }
+  60% { transform: rotate(-53.3deg); animation-timing-function: linear; }
+  62% { transform: rotate(-57.9deg); animation-timing-function: linear; }
+  64% { transform: rotate(-59.4deg); animation-timing-function: linear; }
+  66% { transform: rotate(-57.0deg); animation-timing-function: linear; }
+  68% { transform: rotate(-52.2deg); animation-timing-function: linear; }
+  70% { transform: rotate(-48.9deg); animation-timing-function: linear; }
+  72% { transform: rotate(-45.4deg); animation-timing-function: linear; }
+  74% { transform: rotate(-41.7deg); animation-timing-function: linear; }
+  76% { transform: rotate(-37.0deg); animation-timing-function: linear; }
+  78% { transform: rotate(-32.5deg); animation-timing-function: linear; }
+  80% { transform: rotate(-28.1deg); animation-timing-function: linear; }
+  82% { transform: rotate(-25.3deg); animation-timing-function: linear; }
+  84% { transform: rotate(-22.8deg); animation-timing-function: linear; }
+  86% { transform: rotate(-21.9deg); animation-timing-function: linear; }
+  88% { transform: rotate(-19.5deg); animation-timing-function: linear; }
+  90% { transform: rotate(-17.9deg); animation-timing-function: linear; }
+  92% { transform: rotate(-17.1deg); animation-timing-function: linear; }
+  94% { transform: rotate(-16.4deg); animation-timing-function: linear; }
+  96% { transform: rotate(-16.0deg); animation-timing-function: linear; }
+  98% { transform: rotate(-15.7deg); animation-timing-function: linear; }
+  100% { transform: rotate(-15.6deg); animation-timing-function: linear; }}
+@keyframes wnrp {  0% { transform: rotate(21.7deg); animation-timing-function: linear; }
+  2% { transform: rotate(22.3deg); animation-timing-function: linear; }
+  4% { transform: rotate(22.8deg); animation-timing-function: linear; }
+  6% { transform: rotate(23.2deg); animation-timing-function: linear; }
+  8% { transform: rotate(23.6deg); animation-timing-function: linear; }
+  10% { transform: rotate(23.8deg); animation-timing-function: linear; }
+  12% { transform: rotate(24.0deg); animation-timing-function: linear; }
+  14% { transform: rotate(23.2deg); animation-timing-function: linear; }
+  16% { transform: rotate(22.1deg); animation-timing-function: linear; }
+  18% { transform: rotate(20.9deg); animation-timing-function: linear; }
+  20% { transform: rotate(19.6deg); animation-timing-function: linear; }
+  22% { transform: rotate(18.2deg); animation-timing-function: linear; }
+  24% { transform: rotate(16.7deg); animation-timing-function: linear; }
+  26% { transform: rotate(15.1deg); animation-timing-function: linear; }
+  28% { transform: rotate(13.4deg); animation-timing-function: linear; }
+  30% { transform: rotate(11.6deg); animation-timing-function: linear; }
+  32% { transform: rotate(9.6deg); animation-timing-function: linear; }
+  34% { transform: rotate(7.4deg); animation-timing-function: linear; }
+  36% { transform: rotate(9.3deg); animation-timing-function: linear; }
+  38% { transform: rotate(10.8deg); animation-timing-function: linear; }
+  40% { transform: rotate(12.1deg); animation-timing-function: linear; }
+  42% { transform: rotate(13.2deg); animation-timing-function: linear; }
+  44% { transform: rotate(14.1deg); animation-timing-function: linear; }
+  46% { transform: rotate(14.7deg); animation-timing-function: linear; }
+  48% { transform: rotate(14.6deg); animation-timing-function: linear; }
+  50% { transform: rotate(14.2deg); animation-timing-function: linear; }
+  52% { transform: rotate(13.5deg); animation-timing-function: linear; }
+  54% { transform: rotate(12.5deg); animation-timing-function: linear; }
+  56% { transform: rotate(11.2deg); animation-timing-function: linear; }
+  58% { transform: rotate(9.5deg); animation-timing-function: linear; }
+  60% { transform: rotate(8.4deg); animation-timing-function: linear; }
+  62% { transform: rotate(16.3deg); animation-timing-function: linear; }
+  64% { transform: rotate(24.7deg); animation-timing-function: linear; }
+  66% { transform: rotate(31.9deg); animation-timing-function: linear; }
+  68% { transform: rotate(35.0deg); animation-timing-function: linear; }
+  70% { transform: rotate(35.4deg); animation-timing-function: linear; }
+  72% { transform: rotate(35.5deg); animation-timing-function: linear; }
+  74% { transform: rotate(35.6deg); animation-timing-function: linear; }
+  76% { transform: rotate(36.1deg); animation-timing-function: linear; }
+  78% { transform: rotate(36.4deg); animation-timing-function: linear; }
+  80% { transform: rotate(36.5deg); animation-timing-function: linear; }
+  82% { transform: rotate(35.9deg); animation-timing-function: linear; }
+  84% { transform: rotate(35.1deg); animation-timing-function: linear; }
+  86% { transform: rotate(35.0deg); animation-timing-function: linear; }
+  88% { transform: rotate(32.4deg); animation-timing-function: linear; }
+  90% { transform: rotate(28.7deg); animation-timing-function: linear; }
+  92% { transform: rotate(26.1deg); animation-timing-function: linear; }
+  94% { transform: rotate(24.1deg); animation-timing-function: linear; }
+  96% { transform: rotate(22.7deg); animation-timing-function: linear; }
+  98% { transform: rotate(21.9deg); animation-timing-function: linear; }
+  100% { transform: rotate(21.7deg); animation-timing-function: linear; }}
+/* walk / stroll / hop (trot) - fr, delay -0.02 cycle, 50 samples, 0 out of reach */
+@keyframes wfru {  0% { transform: rotate(-33.7deg); animation-timing-function: linear; }
+  2% { transform: rotate(-30.8deg); animation-timing-function: linear; }
+  4% { transform: rotate(-28.2deg); animation-timing-function: linear; }
+  6% { transform: rotate(-25.9deg); animation-timing-function: linear; }
+  8% { transform: rotate(-23.8deg); animation-timing-function: linear; }
+  10% { transform: rotate(-21.8deg); animation-timing-function: linear; }
+  12% { transform: rotate(-20.0deg); animation-timing-function: linear; }
+  14% { transform: rotate(-16.4deg); animation-timing-function: linear; }
+  16% { transform: rotate(-13.1deg); animation-timing-function: linear; }
+  18% { transform: rotate(-10.1deg); animation-timing-function: linear; }
+  20% { transform: rotate(-7.2deg); animation-timing-function: linear; }
+  22% { transform: rotate(-4.5deg); animation-timing-function: linear; }
+  24% { transform: rotate(-1.6deg); animation-timing-function: linear; }
+  26% { transform: rotate(1.5deg); animation-timing-function: linear; }
+  28% { transform: rotate(4.4deg); animation-timing-function: linear; }
+  30% { transform: rotate(7.1deg); animation-timing-function: linear; }
+  32% { transform: rotate(9.7deg); animation-timing-function: linear; }
+  34% { transform: rotate(12.2deg); animation-timing-function: linear; }
+  36% { transform: rotate(16.2deg); animation-timing-function: linear; }
+  38% { transform: rotate(20.0deg); animation-timing-function: linear; }
+  40% { transform: rotate(23.6deg); animation-timing-function: linear; }
+  42% { transform: rotate(27.1deg); animation-timing-function: linear; }
+  44% { transform: rotate(30.4deg); animation-timing-function: linear; }
+  46% { transform: rotate(33.6deg); animation-timing-function: linear; }
+  48% { transform: rotate(33.6deg); animation-timing-function: linear; }
+  50% { transform: rotate(33.6deg); animation-timing-function: linear; }
+  52% { transform: rotate(33.5deg); animation-timing-function: linear; }
+  54% { transform: rotate(33.2deg); animation-timing-function: linear; }
+  56% { transform: rotate(32.8deg); animation-timing-function: linear; }
+  58% { transform: rotate(32.2deg); animation-timing-function: linear; }
+  60% { transform: rotate(32.7deg); animation-timing-function: linear; }
+  62% { transform: rotate(25.6deg); animation-timing-function: linear; }
+  64% { transform: rotate(15.2deg); animation-timing-function: linear; }
+  66% { transform: rotate(2.2deg); animation-timing-function: linear; }
+  68% { transform: rotate(-7.6deg); animation-timing-function: linear; }
+  70% { transform: rotate(-11.5deg); animation-timing-function: linear; }
+  72% { transform: rotate(-15.5deg); animation-timing-function: linear; }
+  74% { transform: rotate(-19.2deg); animation-timing-function: linear; }
+  76% { transform: rotate(-22.3deg); animation-timing-function: linear; }
+  78% { transform: rotate(-25.6deg); animation-timing-function: linear; }
+  80% { transform: rotate(-28.9deg); animation-timing-function: linear; }
+  82% { transform: rotate(-29.5deg); animation-timing-function: linear; }
+  84% { transform: rotate(-29.5deg); animation-timing-function: linear; }
+  86% { transform: rotate(-28.9deg); animation-timing-function: linear; }
+  88% { transform: rotate(-30.1deg); animation-timing-function: linear; }
+  90% { transform: rotate(-31.4deg); animation-timing-function: linear; }
+  92% { transform: rotate(-32.2deg); animation-timing-function: linear; }
+  94% { transform: rotate(-32.8deg); animation-timing-function: linear; }
+  96% { transform: rotate(-33.3deg); animation-timing-function: linear; }
+  98% { transform: rotate(-33.6deg); animation-timing-function: linear; }
+  100% { transform: rotate(-33.7deg); animation-timing-function: linear; }}
+@keyframes wfrl {  0% { transform: rotate(12.0deg); animation-timing-function: linear; }
+  2% { transform: rotate(8.4deg); animation-timing-function: linear; }
+  4% { transform: rotate(5.6deg); animation-timing-function: linear; }
+  6% { transform: rotate(3.4deg); animation-timing-function: linear; }
+  8% { transform: rotate(1.5deg); animation-timing-function: linear; }
+  10% { transform: rotate(-0.0deg); animation-timing-function: linear; }
+  12% { transform: rotate(-1.3deg); animation-timing-function: linear; }
+  14% { transform: rotate(-5.1deg); animation-timing-function: linear; }
+  16% { transform: rotate(-8.3deg); animation-timing-function: linear; }
+  18% { transform: rotate(-10.9deg); animation-timing-function: linear; }
+  20% { transform: rotate(-13.2deg); animation-timing-function: linear; }
+  22% { transform: rotate(-15.1deg); animation-timing-function: linear; }
+  24% { transform: rotate(-17.2deg); animation-timing-function: linear; }
+  26% { transform: rotate(-19.4deg); animation-timing-function: linear; }
+  28% { transform: rotate(-21.2deg); animation-timing-function: linear; }
+  30% { transform: rotate(-22.7deg); animation-timing-function: linear; }
+  32% { transform: rotate(-23.8deg); animation-timing-function: linear; }
+  34% { transform: rotate(-24.7deg); animation-timing-function: linear; }
+  36% { transform: rotate(-28.7deg); animation-timing-function: linear; }
+  38% { transform: rotate(-32.2deg); animation-timing-function: linear; }
+  40% { transform: rotate(-35.2deg); animation-timing-function: linear; }
+  42% { transform: rotate(-37.9deg); animation-timing-function: linear; }
+  44% { transform: rotate(-40.2deg); animation-timing-function: linear; }
+  46% { transform: rotate(-42.2deg); animation-timing-function: linear; }
+  48% { transform: rotate(-42.4deg); animation-timing-function: linear; }
+  50% { transform: rotate(-43.1deg); animation-timing-function: linear; }
+  52% { transform: rotate(-44.0deg); animation-timing-function: linear; }
+  54% { transform: rotate(-45.2deg); animation-timing-function: linear; }
+  56% { transform: rotate(-46.7deg); animation-timing-function: linear; }
+  58% { transform: rotate(-48.3deg); animation-timing-function: linear; }
+  60% { transform: rotate(-52.4deg); animation-timing-function: linear; }
+  62% { transform: rotate(-54.5deg); animation-timing-function: linear; }
+  64% { transform: rotate(-53.1deg); animation-timing-function: linear; }
+  66% { transform: rotate(-47.3deg); animation-timing-function: linear; }
+  68% { transform: rotate(-40.0deg); animation-timing-function: linear; }
+  70% { transform: rotate(-35.7deg); animation-timing-function: linear; }
+  72% { transform: rotate(-31.0deg); animation-timing-function: linear; }
+  74% { transform: rotate(-26.0deg); animation-timing-function: linear; }
+  76% { transform: rotate(-20.0deg); animation-timing-function: linear; }
+  78% { transform: rotate(-13.8deg); animation-timing-function: linear; }
+  80% { transform: rotate(-7.4deg); animation-timing-function: linear; }
+  82% { transform: rotate(-3.6deg); animation-timing-function: linear; }
+  84% { transform: rotate(-0.5deg); animation-timing-function: linear; }
+  86% { transform: rotate(0.6deg); animation-timing-function: linear; }
+  88% { transform: rotate(4.3deg); animation-timing-function: linear; }
+  90% { transform: rotate(7.1deg); animation-timing-function: linear; }
+  92% { transform: rotate(8.7deg); animation-timing-function: linear; }
+  94% { transform: rotate(10.1deg); animation-timing-function: linear; }
+  96% { transform: rotate(11.1deg); animation-timing-function: linear; }
+  98% { transform: rotate(11.7deg); animation-timing-function: linear; }
+  100% { transform: rotate(12.0deg); animation-timing-function: linear; }}
+@keyframes wfrp {  0% { transform: rotate(13.8deg); animation-timing-function: linear; }
+  2% { transform: rotate(15.7deg); animation-timing-function: linear; }
+  4% { transform: rotate(17.2deg); animation-timing-function: linear; }
+  6% { transform: rotate(18.5deg); animation-timing-function: linear; }
+  8% { transform: rotate(19.6deg); animation-timing-function: linear; }
+  10% { transform: rotate(20.5deg); animation-timing-function: linear; }
+  12% { transform: rotate(21.2deg); animation-timing-function: linear; }
+  14% { transform: rotate(21.5deg); animation-timing-function: linear; }
+  16% { transform: rotate(21.4deg); animation-timing-function: linear; }
+  18% { transform: rotate(21.0deg); animation-timing-function: linear; }
+  20% { transform: rotate(20.4deg); animation-timing-function: linear; }
+  22% { transform: rotate(19.6deg); animation-timing-function: linear; }
+  24% { transform: rotate(18.8deg); animation-timing-function: linear; }
+  26% { transform: rotate(17.9deg); animation-timing-function: linear; }
+  28% { transform: rotate(16.8deg); animation-timing-function: linear; }
+  30% { transform: rotate(15.5deg); animation-timing-function: linear; }
+  32% { transform: rotate(14.1deg); animation-timing-function: linear; }
+  34% { transform: rotate(12.5deg); animation-timing-function: linear; }
+  36% { transform: rotate(14.8deg); animation-timing-function: linear; }
+  38% { transform: rotate(16.9deg); animation-timing-function: linear; }
+  40% { transform: rotate(18.6deg); animation-timing-function: linear; }
+  42% { transform: rotate(20.2deg); animation-timing-function: linear; }
+  44% { transform: rotate(21.5deg); animation-timing-function: linear; }
+  46% { transform: rotate(22.6deg); animation-timing-function: linear; }
+  48% { transform: rotate(22.4deg); animation-timing-function: linear; }
+  50% { transform: rotate(22.0deg); animation-timing-function: linear; }
+  52% { transform: rotate(21.3deg); animation-timing-function: linear; }
+  54% { transform: rotate(20.3deg); animation-timing-function: linear; }
+  56% { transform: rotate(19.0deg); animation-timing-function: linear; }
+  58% { transform: rotate(17.2deg); animation-timing-function: linear; }
+  60% { transform: rotate(16.2deg); animation-timing-function: linear; }
+  62% { transform: rotate(23.0deg); animation-timing-function: linear; }
+  64% { transform: rotate(29.7deg); animation-timing-function: linear; }
+  66% { transform: rotate(34.5deg); animation-timing-function: linear; }
+  68% { transform: rotate(35.7deg); animation-timing-function: linear; }
+  70% { transform: rotate(35.2deg); animation-timing-function: linear; }
+  72% { transform: rotate(34.5deg); animation-timing-function: linear; }
+  74% { transform: rotate(33.7deg); animation-timing-function: linear; }
+  76% { transform: rotate(33.4deg); animation-timing-function: linear; }
+  78% { transform: rotate(32.8deg); animation-timing-function: linear; }
+  80% { transform: rotate(31.8deg); animation-timing-function: linear; }
+  82% { transform: rotate(30.7deg); animation-timing-function: linear; }
+  84% { transform: rotate(29.6deg); animation-timing-function: linear; }
+  86% { transform: rotate(29.6deg); animation-timing-function: linear; }
+  88% { transform: rotate(26.3deg); animation-timing-function: linear; }
+  90% { transform: rotate(22.1deg); animation-timing-function: linear; }
+  92% { transform: rotate(19.1deg); animation-timing-function: linear; }
+  94% { transform: rotate(16.7deg); animation-timing-function: linear; }
+  96% { transform: rotate(15.1deg); animation-timing-function: linear; }
+  98% { transform: rotate(14.1deg); animation-timing-function: linear; }
+  100% { transform: rotate(13.8deg); animation-timing-function: linear; }}
+
+/* zoomies (rotatory gallop) - nf, delay 0 cycle, 50 samples, 0 out of reach */
+@keyframes gnfu {  0% { transform: rotate(21.9deg); animation-timing-function: linear; }
+  2% { transform: rotate(21.4deg); animation-timing-function: linear; }
+  4% { transform: rotate(20.6deg); animation-timing-function: linear; }
+  6% { transform: rotate(19.4deg); animation-timing-function: linear; }
+  8% { transform: rotate(19.4deg); animation-timing-function: linear; }
+  10% { transform: rotate(20.9deg); animation-timing-function: linear; }
+  12% { transform: rotate(22.2deg); animation-timing-function: linear; }
+  14% { transform: rotate(23.2deg); animation-timing-function: linear; }
+  16% { transform: rotate(25.4deg); animation-timing-function: linear; }
+  18% { transform: rotate(27.3deg); animation-timing-function: linear; }
+  20% { transform: rotate(29.0deg); animation-timing-function: linear; }
+  22% { transform: rotate(40.3deg); animation-timing-function: linear; }
+  24% { transform: rotate(49.5deg); animation-timing-function: linear; }
+  26% { transform: rotate(57.6deg); animation-timing-function: linear; }
+  28% { transform: rotate(57.5deg); animation-timing-function: linear; }
+  30% { transform: rotate(57.2deg); animation-timing-function: linear; }
+  32% { transform: rotate(56.9deg); animation-timing-function: linear; }
+  34% { transform: rotate(56.4deg); animation-timing-function: linear; }
+  36% { transform: rotate(55.6deg); animation-timing-function: linear; }
+  38% { transform: rotate(54.5deg); animation-timing-function: linear; }
+  40% { transform: rotate(53.7deg); animation-timing-function: linear; }
+  42% { transform: rotate(56.8deg); animation-timing-function: linear; }
+  44% { transform: rotate(61.9deg); animation-timing-function: linear; }
+  46% { transform: rotate(66.6deg); animation-timing-function: linear; }
+  48% { transform: rotate(71.1deg); animation-timing-function: linear; }
+  50% { transform: rotate(74.9deg); animation-timing-function: linear; }
+  52% { transform: rotate(72.2deg); animation-timing-function: linear; }
+  54% { transform: rotate(68.0deg); animation-timing-function: linear; }
+  56% { transform: rotate(62.3deg); animation-timing-function: linear; }
+  58% { transform: rotate(54.4deg); animation-timing-function: linear; }
+  60% { transform: rotate(45.6deg); animation-timing-function: linear; }
+  62% { transform: rotate(37.0deg); animation-timing-function: linear; }
+  64% { transform: rotate(28.7deg); animation-timing-function: linear; }
+  66% { transform: rotate(25.3deg); animation-timing-function: linear; }
+  68% { transform: rotate(21.9deg); animation-timing-function: linear; }
+  70% { transform: rotate(18.3deg); animation-timing-function: linear; }
+  72% { transform: rotate(14.5deg); animation-timing-function: linear; }
+  74% { transform: rotate(15.6deg); animation-timing-function: linear; }
+  76% { transform: rotate(17.0deg); animation-timing-function: linear; }
+  78% { transform: rotate(18.0deg); animation-timing-function: linear; }
+  80% { transform: rotate(18.7deg); animation-timing-function: linear; }
+  82% { transform: rotate(19.7deg); animation-timing-function: linear; }
+  84% { transform: rotate(20.4deg); animation-timing-function: linear; }
+  86% { transform: rotate(20.9deg); animation-timing-function: linear; }
+  88% { transform: rotate(21.3deg); animation-timing-function: linear; }
+  90% { transform: rotate(21.5deg); animation-timing-function: linear; }
+  92% { transform: rotate(21.7deg); animation-timing-function: linear; }
+  94% { transform: rotate(21.8deg); animation-timing-function: linear; }
+  96% { transform: rotate(21.9deg); animation-timing-function: linear; }
+  98% { transform: rotate(21.9deg); animation-timing-function: linear; }
+  100% { transform: rotate(21.9deg); animation-timing-function: linear; }}
+@keyframes gnfl {  0% { transform: rotate(-45.1deg); animation-timing-function: linear; }
+  2% { transform: rotate(-42.3deg); animation-timing-function: linear; }
+  4% { transform: rotate(-39.1deg); animation-timing-function: linear; }
+  6% { transform: rotate(-35.3deg); animation-timing-function: linear; }
+  8% { transform: rotate(-33.2deg); animation-timing-function: linear; }
+  10% { transform: rotate(-33.2deg); animation-timing-function: linear; }
+  12% { transform: rotate(-32.9deg); animation-timing-function: linear; }
+  14% { transform: rotate(-32.2deg); animation-timing-function: linear; }
+  16% { transform: rotate(-33.0deg); animation-timing-function: linear; }
+  18% { transform: rotate(-33.4deg); animation-timing-function: linear; }
+  20% { transform: rotate(-33.5deg); animation-timing-function: linear; }
+  22% { transform: rotate(-46.3deg); animation-timing-function: linear; }
+  24% { transform: rotate(-55.7deg); animation-timing-function: linear; }
+  26% { transform: rotate(-63.1deg); animation-timing-function: linear; }
+  28% { transform: rotate(-63.0deg); animation-timing-function: linear; }
+  30% { transform: rotate(-62.8deg); animation-timing-function: linear; }
+  32% { transform: rotate(-62.5deg); animation-timing-function: linear; }
+  34% { transform: rotate(-62.0deg); animation-timing-function: linear; }
+  36% { transform: rotate(-61.2deg); animation-timing-function: linear; }
+  38% { transform: rotate(-60.1deg); animation-timing-function: linear; }
+  40% { transform: rotate(-59.4deg); animation-timing-function: linear; }
+  42% { transform: rotate(-63.8deg); animation-timing-function: linear; }
+  44% { transform: rotate(-72.9deg); animation-timing-function: linear; }
+  46% { transform: rotate(-81.8deg); animation-timing-function: linear; }
+  48% { transform: rotate(-90.6deg); animation-timing-function: linear; }
+  50% { transform: rotate(-99.1deg); animation-timing-function: linear; }
+  52% { transform: rotate(-102.3deg); animation-timing-function: linear; }
+  54% { transform: rotate(-104.2deg); animation-timing-function: linear; }
+  56% { transform: rotate(-104.7deg); animation-timing-function: linear; }
+  58% { transform: rotate(-101.1deg); animation-timing-function: linear; }
+  60% { transform: rotate(-94.4deg); animation-timing-function: linear; }
+  62% { transform: rotate(-87.2deg); animation-timing-function: linear; }
+  64% { transform: rotate(-79.7deg); animation-timing-function: linear; }
+  66% { transform: rotate(-73.4deg); animation-timing-function: linear; }
+  68% { transform: rotate(-67.0deg); animation-timing-function: linear; }
+  70% { transform: rotate(-60.5deg); animation-timing-function: linear; }
+  72% { transform: rotate(-53.8deg); animation-timing-function: linear; }
+  74% { transform: rotate(-52.7deg); animation-timing-function: linear; }
+  76% { transform: rotate(-52.1deg); animation-timing-function: linear; }
+  78% { transform: rotate(-51.3deg); animation-timing-function: linear; }
+  80% { transform: rotate(-50.4deg); animation-timing-function: linear; }
+  82% { transform: rotate(-49.7deg); animation-timing-function: linear; }
+  84% { transform: rotate(-49.0deg); animation-timing-function: linear; }
+  86% { transform: rotate(-48.2deg); animation-timing-function: linear; }
+  88% { transform: rotate(-47.4deg); animation-timing-function: linear; }
+  90% { transform: rotate(-46.7deg); animation-timing-function: linear; }
+  92% { transform: rotate(-46.1deg); animation-timing-function: linear; }
+  94% { transform: rotate(-45.7deg); animation-timing-function: linear; }
+  96% { transform: rotate(-45.3deg); animation-timing-function: linear; }
+  98% { transform: rotate(-45.1deg); animation-timing-function: linear; }
+  100% { transform: rotate(-45.1deg); animation-timing-function: linear; }}
+@keyframes gnfp {  0% { transform: rotate(27.2deg); animation-timing-function: linear; }
+  2% { transform: rotate(23.7deg); animation-timing-function: linear; }
+  4% { transform: rotate(20.2deg); animation-timing-function: linear; }
+  6% { transform: rotate(16.5deg); animation-timing-function: linear; }
+  8% { transform: rotate(13.8deg); animation-timing-function: linear; }
+  10% { transform: rotate(12.3deg); animation-timing-function: linear; }
+  12% { transform: rotate(10.7deg); animation-timing-function: linear; }
+  14% { transform: rotate(9.0deg); animation-timing-function: linear; }
+  16% { transform: rotate(7.6deg); animation-timing-function: linear; }
+  18% { transform: rotate(6.1deg); animation-timing-function: linear; }
+  20% { transform: rotate(4.5deg); animation-timing-function: linear; }
+  22% { transform: rotate(12.0deg); animation-timing-function: linear; }
+  24% { transform: rotate(18.2deg); animation-timing-function: linear; }
+  26% { transform: rotate(23.6deg); animation-timing-function: linear; }
+  28% { transform: rotate(23.0deg); animation-timing-function: linear; }
+  30% { transform: rotate(21.8deg); animation-timing-function: linear; }
+  32% { transform: rotate(20.0deg); animation-timing-function: linear; }
+  34% { transform: rotate(17.4deg); animation-timing-function: linear; }
+  36% { transform: rotate(14.0deg); animation-timing-function: linear; }
+  38% { transform: rotate(9.8deg); animation-timing-function: linear; }
+  40% { transform: rotate(4.9deg); animation-timing-function: linear; }
+  42% { transform: rotate(0.8deg); animation-timing-function: linear; }
+  44% { transform: rotate(2.7deg); animation-timing-function: linear; }
+  46% { transform: rotate(4.5deg); animation-timing-function: linear; }
+  48% { transform: rotate(6.3deg); animation-timing-function: linear; }
+  50% { transform: rotate(8.2deg); animation-timing-function: linear; }
+  52% { transform: rotate(13.5deg); animation-timing-function: linear; }
+  54% { transform: rotate(19.1deg); animation-timing-function: linear; }
+  56% { transform: rotate(24.7deg); animation-timing-function: linear; }
+  58% { transform: rotate(29.9deg); animation-timing-function: linear; }
+  60% { transform: rotate(34.3deg); animation-timing-function: linear; }
+  62% { transform: rotate(38.0deg); animation-timing-function: linear; }
+  64% { transform: rotate(40.9deg); animation-timing-function: linear; }
+  66% { transform: rotate(40.7deg); animation-timing-function: linear; }
+  68% { transform: rotate(40.3deg); animation-timing-function: linear; }
+  70% { transform: rotate(39.7deg); animation-timing-function: linear; }
+  72% { transform: rotate(39.0deg); animation-timing-function: linear; }
+  74% { transform: rotate(38.7deg); animation-timing-function: linear; }
+  76% { transform: rotate(38.3deg); animation-timing-function: linear; }
+  78% { transform: rotate(37.9deg); animation-timing-function: linear; }
+  80% { transform: rotate(37.6deg); animation-timing-function: linear; }
+  82% { transform: rotate(35.7deg); animation-timing-function: linear; }
+  84% { transform: rotate(33.8deg); animation-timing-function: linear; }
+  86% { transform: rotate(32.2deg); animation-timing-function: linear; }
+  88% { transform: rotate(30.8deg); animation-timing-function: linear; }
+  90% { transform: rotate(29.6deg); animation-timing-function: linear; }
+  92% { transform: rotate(28.7deg); animation-timing-function: linear; }
+  94% { transform: rotate(28.0deg); animation-timing-function: linear; }
+  96% { transform: rotate(27.5deg); animation-timing-function: linear; }
+  98% { transform: rotate(27.2deg); animation-timing-function: linear; }
+  100% { transform: rotate(27.2deg); animation-timing-function: linear; }}
+/* zoomies (rotatory gallop) - ff, delay -0.1 cycle, 50 samples, 0 out of reach */
+@keyframes gffu {  0% { transform: rotate(1.4deg); animation-timing-function: linear; }
+  2% { transform: rotate(0.8deg); animation-timing-function: linear; }
+  4% { transform: rotate(-0.6deg); animation-timing-function: linear; }
+  6% { transform: rotate(-3.2deg); animation-timing-function: linear; }
+  8% { transform: rotate(-1.8deg); animation-timing-function: linear; }
+  10% { transform: rotate(0.8deg); animation-timing-function: linear; }
+  12% { transform: rotate(4.0deg); animation-timing-function: linear; }
+  14% { transform: rotate(6.5deg); animation-timing-function: linear; }
+  16% { transform: rotate(10.8deg); animation-timing-function: linear; }
+  18% { transform: rotate(14.4deg); animation-timing-function: linear; }
+  20% { transform: rotate(17.5deg); animation-timing-function: linear; }
+  22% { transform: rotate(30.6deg); animation-timing-function: linear; }
+  24% { transform: rotate(40.5deg); animation-timing-function: linear; }
+  26% { transform: rotate(48.9deg); animation-timing-function: linear; }
+  28% { transform: rotate(48.9deg); animation-timing-function: linear; }
+  30% { transform: rotate(48.8deg); animation-timing-function: linear; }
+  32% { transform: rotate(48.5deg); animation-timing-function: linear; }
+  34% { transform: rotate(48.2deg); animation-timing-function: linear; }
+  36% { transform: rotate(47.6deg); animation-timing-function: linear; }
+  38% { transform: rotate(46.9deg); animation-timing-function: linear; }
+  40% { transform: rotate(46.3deg); animation-timing-function: linear; }
+  42% { transform: rotate(49.1deg); animation-timing-function: linear; }
+  44% { transform: rotate(53.1deg); animation-timing-function: linear; }
+  46% { transform: rotate(56.7deg); animation-timing-function: linear; }
+  48% { transform: rotate(59.7deg); animation-timing-function: linear; }
+  50% { transform: rotate(61.9deg); animation-timing-function: linear; }
+  52% { transform: rotate(57.5deg); animation-timing-function: linear; }
+  54% { transform: rotate(51.7deg); animation-timing-function: linear; }
+  56% { transform: rotate(44.6deg); animation-timing-function: linear; }
+  58% { transform: rotate(36.2deg); animation-timing-function: linear; }
+  60% { transform: rotate(27.2deg); animation-timing-function: linear; }
+  62% { transform: rotate(18.1deg); animation-timing-function: linear; }
+  64% { transform: rotate(9.0deg); animation-timing-function: linear; }
+  66% { transform: rotate(5.3deg); animation-timing-function: linear; }
+  68% { transform: rotate(1.2deg); animation-timing-function: linear; }
+  70% { transform: rotate(-3.6deg); animation-timing-function: linear; }
+  72% { transform: rotate(-9.7deg); animation-timing-function: linear; }
+  74% { transform: rotate(-8.3deg); animation-timing-function: linear; }
+  76% { transform: rotate(-6.5deg); animation-timing-function: linear; }
+  78% { transform: rotate(-5.1deg); animation-timing-function: linear; }
+  80% { transform: rotate(-4.2deg); animation-timing-function: linear; }
+  82% { transform: rotate(-2.6deg); animation-timing-function: linear; }
+  84% { transform: rotate(-1.4deg); animation-timing-function: linear; }
+  86% { transform: rotate(-0.5deg); animation-timing-function: linear; }
+  88% { transform: rotate(0.2deg); animation-timing-function: linear; }
+  90% { transform: rotate(0.6deg); animation-timing-function: linear; }
+  92% { transform: rotate(0.9deg); animation-timing-function: linear; }
+  94% { transform: rotate(1.1deg); animation-timing-function: linear; }
+  96% { transform: rotate(1.3deg); animation-timing-function: linear; }
+  98% { transform: rotate(1.3deg); animation-timing-function: linear; }
+  100% { transform: rotate(1.4deg); animation-timing-function: linear; }}
+@keyframes gffl {  0% { transform: rotate(-24.0deg); animation-timing-function: linear; }
+  2% { transform: rotate(-21.1deg); animation-timing-function: linear; }
+  4% { transform: rotate(-17.1deg); animation-timing-function: linear; }
+  6% { transform: rotate(-11.2deg); animation-timing-function: linear; }
+  8% { transform: rotate(-11.2deg); animation-timing-function: linear; }
+  10% { transform: rotate(-12.8deg); animation-timing-function: linear; }
+  12% { transform: rotate(-15.2deg); animation-timing-function: linear; }
+  14% { transform: rotate(-16.7deg); animation-timing-function: linear; }
+  16% { transform: rotate(-20.8deg); animation-timing-function: linear; }
+  18% { transform: rotate(-23.7deg); animation-timing-function: linear; }
+  20% { transform: rotate(-25.8deg); animation-timing-function: linear; }
+  22% { transform: rotate(-41.6deg); animation-timing-function: linear; }
+  24% { transform: rotate(-52.4deg); animation-timing-function: linear; }
+  26% { transform: rotate(-60.9deg); animation-timing-function: linear; }
+  28% { transform: rotate(-60.8deg); animation-timing-function: linear; }
+  30% { transform: rotate(-60.7deg); animation-timing-function: linear; }
+  32% { transform: rotate(-60.5deg); animation-timing-function: linear; }
+  34% { transform: rotate(-60.2deg); animation-timing-function: linear; }
+  36% { transform: rotate(-59.7deg); animation-timing-function: linear; }
+  38% { transform: rotate(-58.9deg); animation-timing-function: linear; }
+  40% { transform: rotate(-58.5deg); animation-timing-function: linear; }
+  42% { transform: rotate(-62.7deg); animation-timing-function: linear; }
+  44% { transform: rotate(-70.8deg); animation-timing-function: linear; }
+  46% { transform: rotate(-78.8deg); animation-timing-function: linear; }
+  48% { transform: rotate(-86.4deg); animation-timing-function: linear; }
+  50% { transform: rotate(-93.6deg); animation-timing-function: linear; }
+  52% { transform: rotate(-94.8deg); animation-timing-function: linear; }
+  54% { transform: rotate(-94.6deg); animation-timing-function: linear; }
+  56% { transform: rotate(-92.9deg); animation-timing-function: linear; }
+  58% { transform: rotate(-87.6deg); animation-timing-function: linear; }
+  60% { transform: rotate(-79.4deg); animation-timing-function: linear; }
+  62% { transform: rotate(-70.4deg); animation-timing-function: linear; }
+  64% { transform: rotate(-60.7deg); animation-timing-function: linear; }
+  66% { transform: rotate(-53.5deg); animation-timing-function: linear; }
+  68% { transform: rotate(-45.8deg); animation-timing-function: linear; }
+  70% { transform: rotate(-37.2deg); animation-timing-function: linear; }
+  72% { transform: rotate(-26.8deg); animation-timing-function: linear; }
+  74% { transform: rotate(-26.2deg); animation-timing-function: linear; }
+  76% { transform: rotate(-26.5deg); animation-timing-function: linear; }
+  78% { transform: rotate(-26.3deg); animation-timing-function: linear; }
+  80% { transform: rotate(-25.7deg); animation-timing-function: linear; }
+  82% { transform: rotate(-25.9deg); animation-timing-function: linear; }
+  84% { transform: rotate(-26.0deg); animation-timing-function: linear; }
+  86% { transform: rotate(-25.8deg); animation-timing-function: linear; }
+  88% { transform: rotate(-25.5deg); animation-timing-function: linear; }
+  90% { transform: rotate(-25.1deg); animation-timing-function: linear; }
+  92% { transform: rotate(-24.8deg); animation-timing-function: linear; }
+  94% { transform: rotate(-24.5deg); animation-timing-function: linear; }
+  96% { transform: rotate(-24.2deg); animation-timing-function: linear; }
+  98% { transform: rotate(-24.1deg); animation-timing-function: linear; }
+  100% { transform: rotate(-24.0deg); animation-timing-function: linear; }}
+@keyframes gffp {  0% { transform: rotate(26.7deg); animation-timing-function: linear; }
+  2% { transform: rotate(23.2deg); animation-timing-function: linear; }
+  4% { transform: rotate(19.4deg); animation-timing-function: linear; }
+  6% { transform: rotate(15.0deg); animation-timing-function: linear; }
+  8% { transform: rotate(13.0deg); animation-timing-function: linear; }
+  10% { transform: rotate(12.0deg); animation-timing-function: linear; }
+  12% { transform: rotate(11.3deg); animation-timing-function: linear; }
+  14% { transform: rotate(10.3deg); animation-timing-function: linear; }
+  16% { transform: rotate(9.9deg); animation-timing-function: linear; }
+  18% { transform: rotate(9.2deg); animation-timing-function: linear; }
+  20% { transform: rotate(8.3deg); animation-timing-function: linear; }
+  22% { transform: rotate(17.0deg); animation-timing-function: linear; }
+  24% { transform: rotate(23.9deg); animation-timing-function: linear; }
+  26% { transform: rotate(29.9deg); animation-timing-function: linear; }
+  28% { transform: rotate(29.4deg); animation-timing-function: linear; }
+  30% { transform: rotate(28.2deg); animation-timing-function: linear; }
+  32% { transform: rotate(26.4deg); animation-timing-function: linear; }
+  34% { transform: rotate(23.8deg); animation-timing-function: linear; }
+  36% { transform: rotate(20.5deg); animation-timing-function: linear; }
+  38% { transform: rotate(16.3deg); animation-timing-function: linear; }
+  40% { transform: rotate(11.4deg); animation-timing-function: linear; }
+  42% { transform: rotate(7.4deg); animation-timing-function: linear; }
+  44% { transform: rotate(9.4deg); animation-timing-function: linear; }
+  46% { transform: rotate(11.5deg); animation-timing-function: linear; }
+  48% { transform: rotate(13.5deg); animation-timing-function: linear; }
+  50% { transform: rotate(15.7deg); animation-timing-function: linear; }
+  52% { transform: rotate(20.7deg); animation-timing-function: linear; }
+  54% { transform: rotate(25.7deg); animation-timing-function: linear; }
+  56% { transform: rotate(30.6deg); animation-timing-function: linear; }
+  58% { transform: rotate(34.7deg); animation-timing-function: linear; }
+  60% { transform: rotate(37.7deg); animation-timing-function: linear; }
+  62% { transform: rotate(40.1deg); animation-timing-function: linear; }
+  64% { transform: rotate(41.6deg); animation-timing-function: linear; }
+  66% { transform: rotate(40.9deg); animation-timing-function: linear; }
+  68% { transform: rotate(39.8deg); animation-timing-function: linear; }
+  70% { transform: rotate(38.4deg); animation-timing-function: linear; }
+  72% { transform: rotate(36.3deg); animation-timing-function: linear; }
+  74% { transform: rotate(36.2deg); animation-timing-function: linear; }
+  76% { transform: rotate(36.1deg); animation-timing-function: linear; }
+  78% { transform: rotate(36.0deg); animation-timing-function: linear; }
+  80% { transform: rotate(35.8deg); animation-timing-function: linear; }
+  82% { transform: rotate(34.2deg); animation-timing-function: linear; }
+  84% { transform: rotate(32.6deg); animation-timing-function: linear; }
+  86% { transform: rotate(31.2deg); animation-timing-function: linear; }
+  88% { transform: rotate(30.0deg); animation-timing-function: linear; }
+  90% { transform: rotate(29.0deg); animation-timing-function: linear; }
+  92% { transform: rotate(28.1deg); animation-timing-function: linear; }
+  94% { transform: rotate(27.5deg); animation-timing-function: linear; }
+  96% { transform: rotate(27.0deg); animation-timing-function: linear; }
+  98% { transform: rotate(26.8deg); animation-timing-function: linear; }
+  100% { transform: rotate(26.7deg); animation-timing-function: linear; }}
+/* zoomies (rotatory gallop) - nr, delay -0.5 cycle, 50 samples, 0 out of reach */
+@keyframes gnru {  0% { transform: rotate(-2.1deg); animation-timing-function: linear; }
+  2% { transform: rotate(-0.7deg); animation-timing-function: linear; }
+  4% { transform: rotate(0.6deg); animation-timing-function: linear; }
+  6% { transform: rotate(1.7deg); animation-timing-function: linear; }
+  8% { transform: rotate(2.7deg); animation-timing-function: linear; }
+  10% { transform: rotate(5.1deg); animation-timing-function: linear; }
+  12% { transform: rotate(7.4deg); animation-timing-function: linear; }
+  14% { transform: rotate(9.7deg); animation-timing-function: linear; }
+  16% { transform: rotate(13.8deg); animation-timing-function: linear; }
+  18% { transform: rotate(19.7deg); animation-timing-function: linear; }
+  20% { transform: rotate(25.2deg); animation-timing-function: linear; }
+  22% { transform: rotate(30.4deg); animation-timing-function: linear; }
+  24% { transform: rotate(35.3deg); animation-timing-function: linear; }
+  26% { transform: rotate(35.3deg); animation-timing-function: linear; }
+  28% { transform: rotate(35.3deg); animation-timing-function: linear; }
+  30% { transform: rotate(35.2deg); animation-timing-function: linear; }
+  32% { transform: rotate(35.1deg); animation-timing-function: linear; }
+  34% { transform: rotate(35.0deg); animation-timing-function: linear; }
+  36% { transform: rotate(34.7deg); animation-timing-function: linear; }
+  38% { transform: rotate(34.2deg); animation-timing-function: linear; }
+  40% { transform: rotate(35.4deg); animation-timing-function: linear; }
+  42% { transform: rotate(36.6deg); animation-timing-function: linear; }
+  44% { transform: rotate(37.5deg); animation-timing-function: linear; }
+  46% { transform: rotate(37.8deg); animation-timing-function: linear; }
+  48% { transform: rotate(37.3deg); animation-timing-function: linear; }
+  50% { transform: rotate(32.5deg); animation-timing-function: linear; }
+  52% { transform: rotate(26.3deg); animation-timing-function: linear; }
+  54% { transform: rotate(19.5deg); animation-timing-function: linear; }
+  56% { transform: rotate(13.1deg); animation-timing-function: linear; }
+  58% { transform: rotate(7.8deg); animation-timing-function: linear; }
+  60% { transform: rotate(2.6deg); animation-timing-function: linear; }
+  62% { transform: rotate(-2.0deg); animation-timing-function: linear; }
+  64% { transform: rotate(-3.0deg); animation-timing-function: linear; }
+  66% { transform: rotate(-4.2deg); animation-timing-function: linear; }
+  68% { transform: rotate(-5.6deg); animation-timing-function: linear; }
+  70% { transform: rotate(-6.7deg); animation-timing-function: linear; }
+  72% { transform: rotate(-6.5deg); animation-timing-function: linear; }
+  74% { transform: rotate(-6.4deg); animation-timing-function: linear; }
+  76% { transform: rotate(-6.3deg); animation-timing-function: linear; }
+  78% { transform: rotate(-6.3deg); animation-timing-function: linear; }
+  80% { transform: rotate(-5.7deg); animation-timing-function: linear; }
+  82% { transform: rotate(-4.9deg); animation-timing-function: linear; }
+  84% { transform: rotate(-4.2deg); animation-timing-function: linear; }
+  86% { transform: rotate(-3.7deg); animation-timing-function: linear; }
+  88% { transform: rotate(-3.2deg); animation-timing-function: linear; }
+  90% { transform: rotate(-2.8deg); animation-timing-function: linear; }
+  92% { transform: rotate(-2.5deg); animation-timing-function: linear; }
+  94% { transform: rotate(-2.3deg); animation-timing-function: linear; }
+  96% { transform: rotate(-2.2deg); animation-timing-function: linear; }
+  98% { transform: rotate(-2.1deg); animation-timing-function: linear; }
+  100% { transform: rotate(-2.1deg); animation-timing-function: linear; }}
+@keyframes gnrl {  0% { transform: rotate(-27.7deg); animation-timing-function: linear; }
+  2% { transform: rotate(-27.1deg); animation-timing-function: linear; }
+  4% { transform: rotate(-26.3deg); animation-timing-function: linear; }
+  6% { transform: rotate(-25.2deg); animation-timing-function: linear; }
+  8% { transform: rotate(-23.9deg); animation-timing-function: linear; }
+  10% { transform: rotate(-25.3deg); animation-timing-function: linear; }
+  12% { transform: rotate(-26.3deg); animation-timing-function: linear; }
+  14% { transform: rotate(-27.2deg); animation-timing-function: linear; }
+  16% { transform: rotate(-30.8deg); animation-timing-function: linear; }
+  18% { transform: rotate(-36.6deg); animation-timing-function: linear; }
+  20% { transform: rotate(-41.3deg); animation-timing-function: linear; }
+  22% { transform: rotate(-45.2deg); animation-timing-function: linear; }
+  24% { transform: rotate(-48.4deg); animation-timing-function: linear; }
+  26% { transform: rotate(-48.5deg); animation-timing-function: linear; }
+  28% { transform: rotate(-48.7deg); animation-timing-function: linear; }
+  30% { transform: rotate(-48.9deg); animation-timing-function: linear; }
+  32% { transform: rotate(-49.3deg); animation-timing-function: linear; }
+  34% { transform: rotate(-49.6deg); animation-timing-function: linear; }
+  36% { transform: rotate(-50.0deg); animation-timing-function: linear; }
+  38% { transform: rotate(-50.2deg); animation-timing-function: linear; }
+  40% { transform: rotate(-53.5deg); animation-timing-function: linear; }
+  42% { transform: rotate(-59.3deg); animation-timing-function: linear; }
+  44% { transform: rotate(-65.3deg); animation-timing-function: linear; }
+  46% { transform: rotate(-71.3deg); animation-timing-function: linear; }
+  48% { transform: rotate(-77.2deg); animation-timing-function: linear; }
+  50% { transform: rotate(-78.2deg); animation-timing-function: linear; }
+  52% { transform: rotate(-77.7deg); animation-timing-function: linear; }
+  54% { transform: rotate(-76.1deg); animation-timing-function: linear; }
+  56% { transform: rotate(-72.4deg); animation-timing-function: linear; }
+  58% { transform: rotate(-65.7deg); animation-timing-function: linear; }
+  60% { transform: rotate(-58.6deg); animation-timing-function: linear; }
+  62% { transform: rotate(-51.5deg); animation-timing-function: linear; }
+  64% { transform: rotate(-46.7deg); animation-timing-function: linear; }
+  66% { transform: rotate(-41.8deg); animation-timing-function: linear; }
+  68% { transform: rotate(-36.8deg); animation-timing-function: linear; }
+  70% { transform: rotate(-32.8deg); animation-timing-function: linear; }
+  72% { transform: rotate(-31.4deg); animation-timing-function: linear; }
+  74% { transform: rotate(-30.1deg); animation-timing-function: linear; }
+  76% { transform: rotate(-28.8deg); animation-timing-function: linear; }
+  78% { transform: rotate(-27.6deg); animation-timing-function: linear; }
+  80% { transform: rotate(-27.4deg); animation-timing-function: linear; }
+  82% { transform: rotate(-27.5deg); animation-timing-function: linear; }
+  84% { transform: rotate(-27.6deg); animation-timing-function: linear; }
+  86% { transform: rotate(-27.7deg); animation-timing-function: linear; }
+  88% { transform: rotate(-27.7deg); animation-timing-function: linear; }
+  90% { transform: rotate(-27.7deg); animation-timing-function: linear; }
+  92% { transform: rotate(-27.7deg); animation-timing-function: linear; }
+  94% { transform: rotate(-27.7deg); animation-timing-function: linear; }
+  96% { transform: rotate(-27.7deg); animation-timing-function: linear; }
+  98% { transform: rotate(-27.7deg); animation-timing-function: linear; }
+  100% { transform: rotate(-27.7deg); animation-timing-function: linear; }}
+@keyframes gnrp {  0% { transform: rotate(35.8deg); animation-timing-function: linear; }
+  2% { transform: rotate(32.3deg); animation-timing-function: linear; }
+  4% { transform: rotate(28.7deg); animation-timing-function: linear; }
+  6% { transform: rotate(25.0deg); animation-timing-function: linear; }
+  8% { transform: rotate(21.3deg); animation-timing-function: linear; }
+  10% { transform: rotate(20.1deg); animation-timing-function: linear; }
+  12% { transform: rotate(18.9deg); animation-timing-function: linear; }
+  14% { transform: rotate(17.5deg); animation-timing-function: linear; }
+  16% { transform: rotate(18.8deg); animation-timing-function: linear; }
+  18% { transform: rotate(22.2deg); animation-timing-function: linear; }
+  20% { transform: rotate(25.0deg); animation-timing-function: linear; }
+  22% { transform: rotate(27.3deg); animation-timing-function: linear; }
+  24% { transform: rotate(29.0deg); animation-timing-function: linear; }
+  26% { transform: rotate(28.7deg); animation-timing-function: linear; }
+  28% { transform: rotate(27.9deg); animation-timing-function: linear; }
+  30% { transform: rotate(26.7deg); animation-timing-function: linear; }
+  32% { transform: rotate(25.1deg); animation-timing-function: linear; }
+  34% { transform: rotate(22.9deg); animation-timing-function: linear; }
+  36% { transform: rotate(20.1deg); animation-timing-function: linear; }
+  38% { transform: rotate(16.8deg); animation-timing-function: linear; }
+  40% { transform: rotate(14.1deg); animation-timing-function: linear; }
+  42% { transform: rotate(16.6deg); animation-timing-function: linear; }
+  44% { transform: rotate(19.5deg); animation-timing-function: linear; }
+  46% { transform: rotate(22.7deg); animation-timing-function: linear; }
+  48% { transform: rotate(26.3deg); animation-timing-function: linear; }
+  50% { transform: rotate(31.8deg); animation-timing-function: linear; }
+  52% { transform: rotate(37.4deg); animation-timing-function: linear; }
+  54% { transform: rotate(42.6deg); animation-timing-function: linear; }
+  56% { transform: rotate(46.0deg); animation-timing-function: linear; }
+  58% { transform: rotate(46.4deg); animation-timing-function: linear; }
+  60% { transform: rotate(46.4deg); animation-timing-function: linear; }
+  62% { transform: rotate(45.8deg); animation-timing-function: linear; }
+  64% { transform: rotate(44.2deg); animation-timing-function: linear; }
+  66% { transform: rotate(42.7deg); animation-timing-function: linear; }
+  68% { transform: rotate(41.1deg); animation-timing-function: linear; }
+  70% { transform: rotate(39.9deg); animation-timing-function: linear; }
+  72% { transform: rotate(39.8deg); animation-timing-function: linear; }
+  74% { transform: rotate(39.8deg); animation-timing-function: linear; }
+  76% { transform: rotate(39.7deg); animation-timing-function: linear; }
+  78% { transform: rotate(39.6deg); animation-timing-function: linear; }
+  80% { transform: rotate(39.1deg); animation-timing-function: linear; }
+  82% { transform: rotate(38.4deg); animation-timing-function: linear; }
+  84% { transform: rotate(37.8deg); animation-timing-function: linear; }
+  86% { transform: rotate(37.3deg); animation-timing-function: linear; }
+  88% { transform: rotate(36.9deg); animation-timing-function: linear; }
+  90% { transform: rotate(36.6deg); animation-timing-function: linear; }
+  92% { transform: rotate(36.3deg); animation-timing-function: linear; }
+  94% { transform: rotate(36.1deg); animation-timing-function: linear; }
+  96% { transform: rotate(35.9deg); animation-timing-function: linear; }
+  98% { transform: rotate(35.8deg); animation-timing-function: linear; }
+  100% { transform: rotate(35.8deg); animation-timing-function: linear; }}
+/* zoomies (rotatory gallop) - fr, delay -0.57 cycle, 50 samples, 0 out of reach */
+@keyframes gfru {  0% { transform: rotate(-16.0deg); animation-timing-function: linear; }
+  2% { transform: rotate(-14.3deg); animation-timing-function: linear; }
+  4% { transform: rotate(-12.7deg); animation-timing-function: linear; }
+  6% { transform: rotate(-11.3deg); animation-timing-function: linear; }
+  8% { transform: rotate(-10.0deg); animation-timing-function: linear; }
+  10% { transform: rotate(-7.0deg); animation-timing-function: linear; }
+  12% { transform: rotate(-4.2deg); animation-timing-function: linear; }
+  14% { transform: rotate(-1.5deg); animation-timing-function: linear; }
+  16% { transform: rotate(3.1deg); animation-timing-function: linear; }
+  18% { transform: rotate(9.4deg); animation-timing-function: linear; }
+  20% { transform: rotate(15.2deg); animation-timing-function: linear; }
+  22% { transform: rotate(20.7deg); animation-timing-function: linear; }
+  24% { transform: rotate(25.9deg); animation-timing-function: linear; }
+  26% { transform: rotate(25.9deg); animation-timing-function: linear; }
+  28% { transform: rotate(25.9deg); animation-timing-function: linear; }
+  30% { transform: rotate(25.9deg); animation-timing-function: linear; }
+  32% { transform: rotate(25.8deg); animation-timing-function: linear; }
+  34% { transform: rotate(25.6deg); animation-timing-function: linear; }
+  36% { transform: rotate(25.4deg); animation-timing-function: linear; }
+  38% { transform: rotate(25.0deg); animation-timing-function: linear; }
+  40% { transform: rotate(26.0deg); animation-timing-function: linear; }
+  42% { transform: rotate(26.6deg); animation-timing-function: linear; }
+  44% { transform: rotate(26.8deg); animation-timing-function: linear; }
+  46% { transform: rotate(26.4deg); animation-timing-function: linear; }
+  48% { transform: rotate(25.1deg); animation-timing-function: linear; }
+  50% { transform: rotate(19.8deg); animation-timing-function: linear; }
+  52% { transform: rotate(13.4deg); animation-timing-function: linear; }
+  54% { transform: rotate(6.6deg); animation-timing-function: linear; }
+  56% { transform: rotate(0.2deg); animation-timing-function: linear; }
+  58% { transform: rotate(-5.0deg); animation-timing-function: linear; }
+  60% { transform: rotate(-10.2deg); animation-timing-function: linear; }
+  62% { transform: rotate(-15.1deg); animation-timing-function: linear; }
+  64% { transform: rotate(-16.2deg); animation-timing-function: linear; }
+  66% { transform: rotate(-17.7deg); animation-timing-function: linear; }
+  68% { transform: rotate(-19.4deg); animation-timing-function: linear; }
+  70% { transform: rotate(-20.9deg); animation-timing-function: linear; }
+  72% { transform: rotate(-20.8deg); animation-timing-function: linear; }
+  74% { transform: rotate(-20.8deg); animation-timing-function: linear; }
+  76% { transform: rotate(-20.9deg); animation-timing-function: linear; }
+  78% { transform: rotate(-21.1deg); animation-timing-function: linear; }
+  80% { transform: rotate(-20.4deg); animation-timing-function: linear; }
+  82% { transform: rotate(-19.5deg); animation-timing-function: linear; }
+  84% { transform: rotate(-18.7deg); animation-timing-function: linear; }
+  86% { transform: rotate(-18.0deg); animation-timing-function: linear; }
+  88% { transform: rotate(-17.4deg); animation-timing-function: linear; }
+  90% { transform: rotate(-17.0deg); animation-timing-function: linear; }
+  92% { transform: rotate(-16.6deg); animation-timing-function: linear; }
+  94% { transform: rotate(-16.4deg); animation-timing-function: linear; }
+  96% { transform: rotate(-16.2deg); animation-timing-function: linear; }
+  98% { transform: rotate(-16.1deg); animation-timing-function: linear; }
+  100% { transform: rotate(-16.0deg); animation-timing-function: linear; }}
+@keyframes gfrl {  0% { transform: rotate(-12.3deg); animation-timing-function: linear; }
+  2% { transform: rotate(-12.6deg); animation-timing-function: linear; }
+  4% { transform: rotate(-12.6deg); animation-timing-function: linear; }
+  6% { transform: rotate(-12.3deg); animation-timing-function: linear; }
+  8% { transform: rotate(-11.8deg); animation-timing-function: linear; }
+  10% { transform: rotate(-14.3deg); animation-timing-function: linear; }
+  12% { transform: rotate(-16.5deg); animation-timing-function: linear; }
+  14% { transform: rotate(-18.4deg); animation-timing-function: linear; }
+  16% { transform: rotate(-23.4deg); animation-timing-function: linear; }
+  18% { transform: rotate(-30.5deg); animation-timing-function: linear; }
+  20% { transform: rotate(-36.4deg); animation-timing-function: linear; }
+  22% { transform: rotate(-41.4deg); animation-timing-function: linear; }
+  24% { transform: rotate(-45.6deg); animation-timing-function: linear; }
+  26% { transform: rotate(-45.7deg); animation-timing-function: linear; }
+  28% { transform: rotate(-45.9deg); animation-timing-function: linear; }
+  30% { transform: rotate(-46.2deg); animation-timing-function: linear; }
+  32% { transform: rotate(-46.6deg); animation-timing-function: linear; }
+  34% { transform: rotate(-47.0deg); animation-timing-function: linear; }
+  36% { transform: rotate(-47.5deg); animation-timing-function: linear; }
+  38% { transform: rotate(-47.9deg); animation-timing-function: linear; }
+  40% { transform: rotate(-51.1deg); animation-timing-function: linear; }
+  42% { transform: rotate(-56.4deg); animation-timing-function: linear; }
+  44% { transform: rotate(-61.8deg); animation-timing-function: linear; }
+  46% { transform: rotate(-67.2deg); animation-timing-function: linear; }
+  48% { transform: rotate(-72.3deg); animation-timing-function: linear; }
+  50% { transform: rotate(-72.0deg); animation-timing-function: linear; }
+  52% { transform: rotate(-70.0deg); animation-timing-function: linear; }
+  54% { transform: rotate(-67.1deg); animation-timing-function: linear; }
+  56% { transform: rotate(-62.1deg); animation-timing-function: linear; }
+  58% { transform: rotate(-54.4deg); animation-timing-function: linear; }
+  60% { transform: rotate(-46.2deg); animation-timing-function: linear; }
+  62% { transform: rotate(-37.9deg); animation-timing-function: linear; }
+  64% { transform: rotate(-32.6deg); animation-timing-function: linear; }
+  66% { transform: rotate(-27.1deg); animation-timing-function: linear; }
+  68% { transform: rotate(-21.3deg); animation-timing-function: linear; }
+  70% { transform: rotate(-16.5deg); animation-timing-function: linear; }
+  72% { transform: rotate(-14.8deg); animation-timing-function: linear; }
+  74% { transform: rotate(-13.2deg); animation-timing-function: linear; }
+  76% { transform: rotate(-11.7deg); animation-timing-function: linear; }
+  78% { transform: rotate(-10.1deg); animation-timing-function: linear; }
+  80% { transform: rotate(-10.1deg); animation-timing-function: linear; }
+  82% { transform: rotate(-10.7deg); animation-timing-function: linear; }
+  84% { transform: rotate(-11.1deg); animation-timing-function: linear; }
+  86% { transform: rotate(-11.4deg); animation-timing-function: linear; }
+  88% { transform: rotate(-11.7deg); animation-timing-function: linear; }
+  90% { transform: rotate(-11.9deg); animation-timing-function: linear; }
+  92% { transform: rotate(-12.1deg); animation-timing-function: linear; }
+  94% { transform: rotate(-12.2deg); animation-timing-function: linear; }
+  96% { transform: rotate(-12.3deg); animation-timing-function: linear; }
+  98% { transform: rotate(-12.3deg); animation-timing-function: linear; }
+  100% { transform: rotate(-12.3deg); animation-timing-function: linear; }}
+@keyframes gfrp {  0% { transform: rotate(34.4deg); animation-timing-function: linear; }
+  2% { transform: rotate(31.4deg); animation-timing-function: linear; }
+  4% { transform: rotate(28.3deg); animation-timing-function: linear; }
+  6% { transform: rotate(25.1deg); animation-timing-function: linear; }
+  8% { transform: rotate(21.7deg); animation-timing-function: linear; }
+  10% { transform: rotate(21.3deg); animation-timing-function: linear; }
+  12% { transform: rotate(20.7deg); animation-timing-function: linear; }
+  14% { transform: rotate(20.0deg); animation-timing-function: linear; }
+  16% { transform: rotate(22.0deg); animation-timing-function: linear; }
+  18% { transform: rotate(26.4deg); animation-timing-function: linear; }
+  20% { transform: rotate(30.1deg); animation-timing-function: linear; }
+  22% { transform: rotate(33.1deg); animation-timing-function: linear; }
+  24% { transform: rotate(35.6deg); animation-timing-function: linear; }
+  26% { transform: rotate(35.3deg); animation-timing-function: linear; }
+  28% { transform: rotate(34.5deg); animation-timing-function: linear; }
+  30% { transform: rotate(33.4deg); animation-timing-function: linear; }
+  32% { transform: rotate(31.7deg); animation-timing-function: linear; }
+  34% { transform: rotate(29.6deg); animation-timing-function: linear; }
+  36% { transform: rotate(26.9deg); animation-timing-function: linear; }
+  38% { transform: rotate(23.6deg); animation-timing-function: linear; }
+  40% { transform: rotate(21.1deg); animation-timing-function: linear; }
+  42% { transform: rotate(23.7deg); animation-timing-function: linear; }
+  44% { transform: rotate(26.7deg); animation-timing-function: linear; }
+  46% { transform: rotate(30.0deg); animation-timing-function: linear; }
+  48% { transform: rotate(33.6deg); animation-timing-function: linear; }
+  50% { transform: rotate(38.2deg); animation-timing-function: linear; }
+  52% { transform: rotate(42.6deg); animation-timing-function: linear; }
+  54% { transform: rotate(46.5deg); animation-timing-function: linear; }
+  56% { transform: rotate(48.6deg); animation-timing-function: linear; }
+  58% { transform: rotate(47.9deg); animation-timing-function: linear; }
+  60% { transform: rotate(46.8deg); animation-timing-function: linear; }
+  62% { transform: rotate(45.2deg); animation-timing-function: linear; }
+  64% { transform: rotate(43.4deg); animation-timing-function: linear; }
+  66% { transform: rotate(41.4deg); animation-timing-function: linear; }
+  68% { transform: rotate(39.4deg); animation-timing-function: linear; }
+  70% { transform: rotate(37.7deg); animation-timing-function: linear; }
+  72% { transform: rotate(37.6deg); animation-timing-function: linear; }
+  74% { transform: rotate(37.4deg); animation-timing-function: linear; }
+  76% { transform: rotate(37.2deg); animation-timing-function: linear; }
+  78% { transform: rotate(36.9deg); animation-timing-function: linear; }
+  80% { transform: rotate(36.5deg); animation-timing-function: linear; }
+  82% { transform: rotate(36.1deg); animation-timing-function: linear; }
+  84% { transform: rotate(35.8deg); animation-timing-function: linear; }
+  86% { transform: rotate(35.5deg); animation-timing-function: linear; }
+  88% { transform: rotate(35.2deg); animation-timing-function: linear; }
+  90% { transform: rotate(34.9deg); animation-timing-function: linear; }
+  92% { transform: rotate(34.7deg); animation-timing-function: linear; }
+  94% { transform: rotate(34.6deg); animation-timing-function: linear; }
+  96% { transform: rotate(34.5deg); animation-timing-function: linear; }
+  98% { transform: rotate(34.4deg); animation-timing-function: linear; }
+  100% { transform: rotate(34.4deg); animation-timing-function: linear; }}
