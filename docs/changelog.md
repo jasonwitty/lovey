@@ -2,6 +2,15 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-27: switched to UD-Q4_K_XL for testing
+
+`strataConfig = "strata-unsloth-ud-q4_k_xl.json"`, `nixos-rebuild switch`. Loads in 2 min 22 s with all
+71.7 GiB of experts in RAM (82 GB used, 27 GB available) and 5,328 experts in VRAM. Standard benchmark,
+two runs after fresh restarts: prompt 846 / 1,918 tok/s at 4K / 16K (IQ3_S: 1,742 / 3,023), decode
+~66–76 tok/s (IQ3_S ~111–125); 12/12 sanity checks. Much slower; kept active only to test quality with
+husky-bench. Results: [benchmarks/standard](../benchmarks/standard/README.md#quant-iq3_s-vs-ud-q4_k_xl).
+To go back: set `strataConfig` to `strata-iq3_s.json` and rebuild.
+
 ## 2026-10-27: UD-Q4_K_XL installed, configs tracked per model
 
 Downloaded Unsloth's UD-Q4_K_XL (111 GB, SHA-256 checked by setup) to test a bigger quant than IQ3_S: Strata's

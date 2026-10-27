@@ -12,7 +12,8 @@ pipeline, so it needs no NVLink.
 
 ## Decisions
 
-- IQ3_S quant
+- IQ3_S quant. UD-Q4_K_XL is installed too (better quality on Strata's yardstick, ~40% slower); the
+  active one is in [`strata/README.md`](../strata/README.md).
 - Source build at a reviewed commit. The prebuilt engine zip installs unverified if GitHub returns no
   digest, so we don't use it.
 - Whole LAN with an API key (default would bind 127.0.0.1)

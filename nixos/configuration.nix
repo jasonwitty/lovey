@@ -116,7 +116,7 @@
 
   # The API server (setup's run-<model>.sh) with offline mode and no downloads. The API key and engine args live in
   # the run config setup wrote; host 0.0.0.0, port 8080. strataConfig picks the active one (repo: strata/README.md).
-  systemd.services.strata = let strataConfig = "strata-iq3_s.json"; in {
+  systemd.services.strata = let strataConfig = "strata-unsloth-ud-q4_k_xl.json"; in {
     description = "Strata inference server (${strataConfig})";
     after = [ "network-online.target" "nvidia-persistenced.service" "nvidia-power-limit.service" ];
     wants = [ "network-online.target" ];

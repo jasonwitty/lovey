@@ -5,8 +5,9 @@ short / 4K / 16K prompts with a 512-token cap at the Qwen model-card sampling (t
 on, effort xhigh), then 12 sanity cases (instruction, retrieval, tool calls). Each folder is the runner's
 own output: `README.md` (its report), `results.json`, `config.json`, `outputs.jsonl`, `provenance/`.
 
-All runs 2026-10-26, IQ3_S, engine 0.1.51 at `4b9e05a2`, 250 W cap, gpu-unlock, idle server, run from
-the guest over loopback.
+Engine 0.1.51 at `4b9e05a2`, gpu-unlock, idle server, run from the guest over loopback. Tuning arms and
+the power-cap runs use IQ3_S ([`strata-iq3_s.json`](../../strata/strata-iq3_s.json)); the quant comparison
+at the end says which config each run used.
 
 ## Tuning arms
 
@@ -72,10 +73,33 @@ While busy (samples above 150 W):
 - GPU1 still hits its power limit most of the time at 275 W, so a higher cap would probably buy a
   little more prompt speed.
 
+## Quant: IQ3_S vs UD-Q4_K_XL
+
+2026-10-27, 275 W, case closed, setup defaults for each quant
+([`strata-iq3_s.json`](../../strata/strata-iq3_s.json),
+[`strata-unsloth-ud-q4_k_xl.json`](../../strata/strata-unsloth-ud-q4_k_xl.json)), fresh restart before each
+run. IQ3_S rows are the two 275 W runs from the power-cap test.
+
+| Quant | Folder | Prompt 4K tok/s | Prompt 16K tok/s | TTFT 16K | Decode short | Decode 4K | Decode 16K |
+|---|---|---:|---:|---:|---:|---:|---:|
+| IQ3_S | `5c64d992` | 1,742 | 3,030 | 5.44 s | 125.3 | 115.3 | 116.1 |
+| IQ3_S | `16ea71d0` | 1,743 | 3,016 | 5.46 s | 114.2 | 111.6 | 111.0 |
+| UD-Q4_K_XL | `58540dcc` | 846 | 1,918 | 8.57 s | 66.9 | 69.7 | 67.8 |
+| UD-Q4_K_XL | `3eb539d8` | 847 | 1,918 | 8.57 s | 65.7 | 68.9 | 76.3 |
+
+- **UD-Q4_K_XL is much slower:** prompt −51% at 4K and −37% at 16K (+3.1 s to first token at 16K),
+  decode −40% (~66–76 vs ~111–125 tok/s). Both repeats agree to within 0.2% on prompt speed.
+- Why: its experts are 71.7 GiB vs 47 GiB, so only 5,328 fit in VRAM (15.6 GiB) vs 9,508 for IQ3_S, and
+  every miss moves more bytes. Load took 2 min 22 s; 82 GB of the guest's RAM in use, 27 GB available.
+- The GPUs work less hard: mean 211–227 W while busy (IQ3_S 228–239 W), peaks 54 / 63°C.
+- All 12 sanity checks passed in both runs. Quality differences these checks can't see are left to
+  husky-bench; Strata's yardstick puts UD-Q4_K_XL at 93.1% same-top-token as Q8_0 vs 87.7% for IQ3_S.
+
 ## Not tried yet
 
 - Huge pages for the expert arena: the engine logs `MAP_HUGETLB unavailable (needed 23983 2 MiB pages,
   vm.nr_hugepages=0)`. That would mean reserving ~47 GB of huge pages in the guest (a NixOS change and a
   reboot).
 - Power cap above 275 W (300–350 W). gpu-unlock GEMM was +40% at 350 W, but 275 W gave only +4.6% prompt speed.
-- Other quants.
+- Other quants: UD-IQ4_XS (barely better than IQ3_S on Strata's yardstick), IQ3_XXS / IQ2_XS (smaller,
+  faster, worse).
