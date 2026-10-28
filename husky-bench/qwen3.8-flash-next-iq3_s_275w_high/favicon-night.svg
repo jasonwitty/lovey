@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Husky head at night">
+  <rect width="64" height="64" rx="13" fill="#121a35"/>
+  <circle cx="50" cy="12" r="6" fill="#eef1f7"/>
+  <circle cx="47" cy="10" r="5" fill="#121a35"/>
+  <path d="M15,28 L23,9 L31,27 Z" fill="#333d52"/>
+  <path d="M49,28 L41,9 L33,27 Z" fill="#333d52"/>
+  <path d="M18,25 L23,14 L28,25 Z" fill="#f4f7fc" opacity="0.35"/>
+  <path d="M46,25 L41,14 L36,25 Z" fill="#f4f7fc" opacity="0.35"/>
+  <path d="M32,13 C45,13 53,22 53,34 C53,47 44,55 32,55 C20,55 11,47 11,34 C11,22 19,13 32,13 Z" fill="#48556d"/>
+  <path d="M32,17 C36,24 36,36 33,45 L31,45 C28,36 28,24 32,17 Z" fill="#f4f7fc"/>
+  <ellipse cx="32" cy="45" rx="12" ry="8.5" fill="#f4f7fc"/>
+  <ellipse cx="23.5" cy="33" rx="3.1" ry="3.3" fill="#dfe8f5"/>
+  <ellipse cx="40.5" cy="33" rx="3.1" ry="3.3" fill="#dfe8f5"/>
+  <circle cx="24" cy="33.2" r="1.9" fill="#0b0e15"/>
+  <circle cx="40" cy="33.2" r="1.9" fill="#0b0e15"/>
+  <path d="M32,41.5 l3.4,3 h-6.8 Z" fill="#10141d"/>
+  <ellipse cx="32" cy="42.6" rx="3.2" ry="2.4" fill="#10141d"/>
+</svg>

@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en" data-theme="day" data-speed="walk" data-paused="false" data-motion="live">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>husky-walk — a Siberian husky out on the path</title>
+<meta name="description" content="An offline, dependency-free inline-SVG animation of a Siberian husky walking a park path: four paces, day and night, anatomically hinged legs.">
+<link rel="icon" id="favicon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script>
+/* Synchronous theme boot: the sky must be right before the first paint, otherwise a
+   night reload flashes white. localStorage can throw on file:// and in private mode,
+   and file:// rejects cookies, so both are wrapped and mirrored. */
+(function () {
+  var root = document.documentElement, sky = null;
+  try {
+    var m = document.cookie.match(/(?:^|;\s*)husky-sky=([^;]+)/);
+    if (m) sky = decodeURIComponent(m[1]);
+  } catch (e) {}
+  if (sky !== 'day' && sky !== 'night') {
+    try { sky = localStorage.getItem('husky-sky'); } catch (e) {}
+  }
+  root.setAttribute('data-theme', sky === 'day' ? 'day' : (sky === 'night' ? 'night' : 'day'));
+  root.setAttribute('data-sky-ready', '1');
+  /* Reduced motion is decided here too, so the still frame never animates a frame of gait. */
+  var reduce = false;
+  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  if (reduce) root.setAttribute('data-motion', 'still');
+  try {
+    document.addEventListener('DOMContentLoaded', function () {});
+  } catch (e) {}
+})();
+/* Favicons are real files and are swapped with the sky, before first paint. */
+(function () {
+  var t = document.documentElement.getAttribute('data-theme');
+  var link = document.getElementById('favicon');
+  if (link) link.setAttribute('href', t === 'night' ? 'favicon-night.svg' : 'favicon.svg');
+})();
+</script>
+</head>
+<body>
+
+<header class="chrome">
+  <h1>husky-walk</h1>
+  <p class="tagline">One husky, one path, four paces. Everything you see is inline SVG and CSS.</p>
+</header>
+
+<main>
+  <div class="scene" id="scene">
+    <svg id="scene-svg" viewBox="0 0 900 460" role="img" aria-labelledby="scene-title scene-desc"
+         xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <title id="scene-title">A Siberian husky walking along a park path</title>
+      <desc id="scene-desc">Profile view of a grey and white Siberian husky facing right, walking on a
+        dirt path with parallax hills, trees and bushes behind him, and a lamppost ahead.</desc>
+
+      <defs>
+        <linearGradient id="skygrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0"    stop-color="var(--sky-top)"/>
+          <stop offset="0.62" stop-color="var(--sky-mid)"/>
+          <stop offset="1"    stop-color="var(--sky-low)"/>
+        </linearGradient>
+        <radialGradient id="lampglow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0"    stop-color="var(--lamp-glow)" stop-opacity="0.55"/>
+          <stop offset="0.55" stop-color="var(--lamp-glow)" stop-opacity="0.18"/>
+          <stop offset="1"    stop-color="var(--lamp-glow)" stop-opacity="0"/>
+        </radialGradient>
+
+        <!-- ===== scenery strips: one 900-unit tile each; full-width bands run 3 units
+             past the right edge so the two clones overlap and the antialiased seam
+             between them disappears (the overlap sits under the next tile) ===== -->
+        <g id="strip-far">
+          <path class="hill-far" d="M0,296 C100,250 160,236 250,240 C340,244 380,282 460,286
+                   C540,290 580,244 660,238 C740,232 800,342 900,296 L903,297 L903,400 L0,400 Z"/>
+          <path class="hill-near" d="M0,322 C80,300 150,292 230,300 C320,309 360,332 440,334
+                    C520,336 570,306 650,300 C730,294 820,352 900,322 L903,323 L903,400 L0,400 Z"/>
+        </g>
+
+        <g id="strip-mid">
+          <g class="tree">
+            <rect class="trunk" x="58"  y="252" width="11" height="88"/>
+            <ellipse class="canopy" cx="63"  cy="238" rx="38" ry="34"/>
+          </g>
+          <g class="tree">
+            <rect class="trunk" x="196" y="230" width="14" height="110"/>
+            <ellipse class="canopy" cx="203" cy="212" rx="47" ry="42"/>
+          </g>
+          <g class="tree pine">
+            <rect class="trunk" x="336" y="266" width="9" height="74"/>
+            <path class="canopy" d="M340.5,196 L368,268 L313,268 Z"/>
+            <path class="canopy" d="M340.5,224 L374,292 L307,292 Z"/>
+          </g>
+          <g class="tree">
+            <rect class="trunk" x="470" y="244" width="12" height="96"/>
+            <ellipse class="canopy" cx="476" cy="226" rx="42" ry="38"/>
+          </g>
+          <g class="tree">
+            <rect class="trunk" x="612" y="256" width="10" height="84"/>
+            <ellipse class="canopy" cx="617" cy="242" rx="34" ry="31"/>
+          </g>
+          <g class="tree pine">
+            <rect class="trunk" x="742" y="270" width="9" height="70"/>
+            <path class="canopy" d="M746.5,206 L772,272 L721,272 Z"/>
+            <path class="canopy" d="M746.5,232 L777,294 L716,294 Z"/>
+          </g>
+          <g class="tree">
+            <rect class="trunk" x="846" y="250" width="12" height="90"/>
+            <ellipse class="canopy" cx="852" cy="234" rx="36" ry="33"/>
+          </g>
+        </g>
+
+        <g id="strip-near">
+          <!-- the path band: top edge at y=300 so the dog's paws (y=382) stand inside it -->
+          <path class="path-body" d="M0,300 L903,300 L903,460 L0,460 Z"/>
+          <path class="path-lip" d="M0,300 L903,300 L903,305 L0,305 Z"/>
+          <path class="path-lip2" d="M0,318 L903,318 L903,321 L0,321 Z"/>
+          <g class="bush">
+            <ellipse class="bush-body" cx="70"  cy="296" rx="46" ry="24"/>
+            <ellipse class="bush-top"  cx="58"  cy="286" rx="24" ry="15"/>
+          </g>
+          <g class="bush">
+            <ellipse class="bush-body" cx="250" cy="300" rx="38" ry="19"/>
+            <ellipse class="bush-top"  cx="262" cy="292" rx="19" ry="12"/>
+          </g>
+          <g class="bush">
+            <ellipse class="bush-body" cx="470" cy="298" rx="52" ry="22"/>
+            <ellipse class="bush-top"  cx="452" cy="288" rx="26" ry="16"/>
+          </g>
+          <g class="bush">
+            <ellipse class="bush-body" cx="700" cy="300" rx="40" ry="20"/>
+            <ellipse class="bush-top"  cx="712" cy="291" rx="20" ry="13"/>
+          </g>
+          <g class="tree">
+            <rect class="trunk" x="120" y="196" width="15" height="110"/>
+            <ellipse class="canopy" cx="127" cy="176" rx="46" ry="42"/>
+          </g>
+          <g class="tree pine">
+            <rect class="trunk" x="560" y="222" width="12" height="84"/>
+            <path class="canopy" d="M566,146 L600,232 L532,232 Z"/>
+            <path class="canopy" d="M566,182 L606,258 L526,258 Z"/>
+          </g>
+          <g class="tree">
+            <rect class="trunk" x="812" y="200" width="15" height="106"/>
+            <ellipse class="canopy" cx="819" cy="182" rx="44" ry="40"/>
+          </g>
+          <g class="grass">
+            <path class="blade-grass" d="M170,300 l-5,-17 M178,300 l1,-20 M186,300 l7,-15"/>
+            <path class="blade-grass" d="M390,300 l-6,-15 M398,300 l0,-19 M406,300 l6,-14"/>
+            <path class="blade-grass" d="M640,300 l-5,-16 M648,300 l1,-19 M656,300 l6,-14"/>
+            <path class="blade-grass" d="M860,300 l-6,-15 M868,300 l0,-18"/>
+          </g>
+        </g>
+
+        <g id="strip-dirt">
+          <ellipse class="pebble" cx="60"  cy="352" rx="9" ry="3.2"/>
+          <ellipse class="pebble" cx="215" cy="392" rx="13" ry="4.4"/>
+          <ellipse class="pebble" cx="352" cy="336" rx="7" ry="2.6"/>
+          <ellipse class="pebble" cx="520" cy="420" rx="15" ry="5"/>
+          <ellipse class="pebble" cx="660" cy="356" rx="10" ry="3.4"/>
+          <ellipse class="pebble" cx="790" cy="404" rx="12" ry="4"/>
+          <ellipse class="pebble" cx="140" cy="436" rx="17" ry="5.6"/>
+          <ellipse class="pebble" cx="430" cy="370" rx="8" ry="2.8"/>
+          <path class="scuff" d="M100,364 C118,358 136,362 150,368"/>
+          <path class="scuff" d="M300,410 C322,402 344,406 362,414"/>
+          <path class="scuff" d="M590,382 C608,376 624,378 638,384"/>
+          <path class="scuff" d="M700,438 C724,430 748,434 768,442"/>
+          <path class="leaf" d="M240,344 C248,338 258,340 262,346 C254,352 244,350 240,344 Z"/>
+          <path class="leaf" d="M480,404 C488,398 498,400 502,406 C494,412 484,410 480,404 Z"/>
+          <path class="leaf" d="M620,340 C627,335 635,337 638,342 C632,347 624,345 620,340 Z"/>
+        </g>
+      </defs>
+
+      <!-- ================= static sky furniture (not tiled) ================= -->
+      <g class="stars">
+        <circle cx="70"  cy="60"  r="1.6"/><circle cx="140" cy="120" r="1.2"/>
+        <circle cx="235" cy="52"  r="1.4"/><circle cx="300" cy="132" r="1.1"/>
+        <circle cx="392" cy="70"  r="1.7"/><circle cx="470" cy="110" r="1.2"/>
+        <circle cx="545" cy="46"  r="1.3"/><circle cx="620" cy="126" r="1.5"/>
+        <circle cx="700" cy="66"  r="1.2"/><circle cx="840" cy="58"  r="1.6"/>
+        <circle cx="878" cy="140" r="1.2"/><circle cx="180" cy="180" r="1.1"/>
+        <circle cx="430" cy="176" r="1.2"/><circle cx="760" cy="170" r="1.1"/>
+      </g>
+      <circle class="sun" cx="112" cy="104" r="30"/>
+      <g class="moon">
+        <circle class="moon-disc" cx="762" cy="98" r="26"/>
+        <circle class="moon-bite" cx="750" cy="90" r="24"/>
+      </g>
+
+      <!-- ================= parallax: one keyframe per strip ================= -->
+      <g class="parallax far">
+        <use class="tile" href="#strip-far" xlink:href="#strip-far" x="0"/>
+        <use class="tile" href="#strip-far" xlink:href="#strip-far" x="900"/>
+      </g>
+      <g class="parallax mid">
+        <use class="tile" href="#strip-mid" xlink:href="#strip-mid" x="0"/>
+        <use class="tile" href="#strip-mid" xlink:href="#strip-mid" x="900"/>
+      </g>
+      <g class="parallax near">
+        <use class="tile" href="#strip-near" xlink:href="#strip-near" x="0"/>
+        <use class="tile" href="#strip-near" xlink:href="#strip-near" x="900"/>
+      </g>
+      <g class="parallax dirt">
+        <use class="tile" href="#strip-dirt" xlink:href="#strip-dirt" x="0"/>
+        <use class="tile" href="#strip-dirt" xlink:href="#strip-dirt" x="900"/>
+      </g>
+
+      <!-- lamppost: post on x=664, glass centred (667.5,166), foot at y=360 so it sits
+           a touch nearer than the paw line (340) and reads just ahead of the dog -->
+      <g id="lamppost">
+        <ellipse class="lamp-pool" cx="667.5" cy="356" rx="104" ry="19" fill="url(#lampglow)"/>
+        <circle class="lamp-halo" cx="667.5" cy="180" r="74" fill="url(#lampglow)"/>
+        <rect class="lamp-post" x="659.5" y="184" width="16" height="176"/>
+        <rect class="lamp-foot" x="646.5" y="348" width="42" height="12" rx="3"/>
+        <rect class="lamp-collar" x="655.5" y="184" width="24" height="8" rx="2"/>
+        <path class="lamp-glass" d="M653.5,148 L681.5,148 L687.5,184 L647.5,184 Z"/>
+        <path class="lamp-frame" d="M653.5,148 L681.5,148 L687.5,184 L647.5,184 Z"/>
+        <path class="lamp-cap" d="M649.5,148 L685.5,148 L667.5,130 Z"/>
+        <ellipse class="lamp-filament" cx="667.5" cy="166" rx="9" ry="12"/>
+      </g>
+
+      <!-- contact shadow and paw dots live OUTSIDE #dog: they must never inherit the bob -->
+      <ellipse class="contact-shadow gait" id="contact-shadow" cx="426" cy="352" rx="148" ry="12"/>
+      <g class="paw-dots">
+        <ellipse class="dot gait nf" id="dot-near-front" data-leg="nf" cx="490" cy="343" rx="13" ry="5.5"/>
+        <ellipse class="dot gait ff" id="dot-far-front"  data-leg="ff" cx="471" cy="344" rx="12" ry="5"/>
+        <ellipse class="dot gait nr" id="dot-near-rear"  data-leg="nr" cx="367" cy="343" rx="13" ry="5.5"/>
+        <ellipse class="dot gait fr" id="dot-far-rear"   data-leg="fr" cx="353" cy="344" rx="12" ry="5"/>
+      </g>
+
+      <!-- ================= the animal ================= -->
+      <g id="dog">
+        <g class="bob gait">
+
+          <!-- tail: rotation only, so its length can never change between gaits -->
+          <g class="tailbase gait" style="transform-origin:350px 206px">
+            <circle class="pin" id="joint-tail-base" cx="350" cy="206" r="0.6"/>
+            <path class="tail-main" d="M350,206 C330,204 312,198 300,184"/>
+            <g class="tailtip gait" style="transform-origin:300px 184px">
+              <path class="tail-tip" d="M300,184 C292,174 288,160 292,148"/>
+            </g>
+          </g>
+
+          <!-- far hind (left rear): hip -> stifle forward -> hock back -> metatarsal forward -->
+          <g class="legwrap rear far" id="leg-far-rear">
+           <g class="leg rear far gait">
+            <g class="limb gait" style="transform-origin:342px 212px">
+              <circle class="pin" id="joint-hip-far-rear" cx="342" cy="212" r="0.6"/>
+              <path class="segment femur dark" id="segment-far-rear-upper" d="M342,212 L362,260"/>
+              <g class="shank gait" style="transform-origin:362px 260px">
+                <circle class="pin" id="joint-stifle-far-rear" cx="362" cy="260" r="0.6"/>
+                <path class="segment tibia dark" id="segment-far-rear-lower" d="M362,260 L336,304"/>
+                <path class="segment pastern dark" d="M336,304 L348,334"/>
+                <circle class="pin" id="joint-hock-far-rear" cx="336" cy="304" r="0.6"/>
+                <g class="pawgrp gait" style="transform-origin:348px 334px">
+                  <path class="paw dark" id="paw-far-rear" d="M341,327 L341,334 C341,337 344,337 350,337 L362,337 C367,337 368,332 364,329 L354,326 Z"/>
+                  <circle class="pin" id="joint-paw-far-rear" cx="353" cy="337" r="0.6"/>
+                </g>
+              </g>
+            </g>
+           </g>
+          </g>
+
+          <!-- far foreleg (left front): shoulder 478,212 -> elbow 464,250 -> wrist 466,340 -->
+          <g class="legwrap front far" id="leg-far-front">
+           <g class="leg front far gait">
+            <g class="limb gait" style="transform-origin:478px 212px">
+              <circle class="pin" id="joint-shoulder-far-front" cx="478" cy="212" r="0.6"/>
+              <path class="segment upper-arm dark" id="segment-far-front-upper" d="M478,212 L464,250"/>
+              <g class="shank gait" style="transform-origin:464px 250px">
+                <circle class="pin" id="joint-elbow-far-front" cx="464" cy="250" r="0.6"/>
+                <path class="segment forearm dark" id="segment-far-front-lower" d="M464,250 L466,340"/>
+                <g class="pawgrp gait" style="transform-origin:466px 340px">
+                  <circle class="pin" id="joint-wrist-far-front" cx="466" cy="340" r="0.6"/>
+                  <path class="paw dark" id="paw-far-front" d="M460,327 L460,334 C460,337 463,337 469,337 L481,337 C486,337 487,332 483,329 L473,326 Z"/>
+                  <circle class="pin" id="joint-paw-far-front" cx="471" cy="337" r="0.6"/>
+                </g>
+              </g>
+            </g>
+           </g>
+          </g>
+
+          <!-- torso: chest depth ~= leg-below-elbow, waist tucked -->
+          <g class="torso">
+            <path class="coat" id="torso-body"
+                  d="M344,200 C346,190 360,186 378,187 L450,190
+                     C476,191 496,198 506,214 C516,228 514,252 502,270
+                     C494,282 480,290 462,291 C430,292 396,290 372,282
+                     C354,276 342,262 340,240 C339,224 340,210 344,200 Z"/>
+            <!-- the white underside shares the torso's bottom edge: no paddle under the belly -->
+            <path class="bib bib-belly" id="bib-belly"
+                  d="M404,250 C408,266 420,277 438,284 C454,289 470,291 482,291
+                     C496,289 506,281 510,264 C512,252 512,240 510,230
+                     L500,228 C500,240 500,252 496,264 C490,276 480,282 470,281
+                     C456,280 442,275 430,268 C419,261 411,252 407,242 Z"/>
+            <path class="haunch-plane" id="haunch-static"
+                  d="M348,206 C336,220 332,244 338,262 C346,276 362,278 372,268
+                     C378,252 372,222 362,206 Z"/>
+            <path class="topline" id="topline"
+                  d="M344,200 C346,190 360,186 378,187 L450,190 C476,191 496,198 506,214"/>
+          </g>
+
+          <!-- near hind (right rear): hip 356,214 -> stifle 376,262 -> hock 350,306 -->
+          <g class="legwrap rear near" id="leg-near-rear">
+           <g class="leg rear near gait">
+            <g class="limb gait" style="transform-origin:356px 214px">
+              <circle class="pin" id="joint-hip-near-rear" cx="356" cy="214" r="0.6"/>
+              <g class="blade gait" style="transform-origin:356px 214px">
+                <path class="thigh-plane" d="M356,212 C372,226 378,248 372,266
+                        C364,278 348,278 340,266 C336,248 340,226 356,212 Z"/>
+              </g>
+              <path class="segment femur" id="segment-near-rear-upper" d="M356,214 L376,262"/>
+              <g class="shank gait" style="transform-origin:376px 262px">
+                <circle class="pin" id="joint-stifle-near-rear" cx="376" cy="262" r="0.6"/>
+                <path class="segment tibia" id="segment-near-rear-lower" d="M376,262 L350,306"/>
+                <path class="segment pastern" d="M350,306 L362,336"/>
+                <circle class="pin" id="joint-hock-near-rear" cx="350" cy="306" r="0.6"/>
+                <g class="pawgrp gait" style="transform-origin:362px 336px">
+                  <path class="paw" id="paw-near-rear" d="M355,326 L355,333 C355,336 358,336 364,336 L376,336 C381,336 382,331 378,328 L368,325 Z"/>
+                  <path class="toes" d="M374,336 L374,331 M380,334 L378,330"/>
+                  <circle class="pin" id="joint-paw-near-rear" cx="367" cy="336" r="0.6"/>
+                </g>
+              </g>
+            </g>
+           </g>
+          </g>
+
+          <!-- head assembly: nudged so the skull centres on the contract point (560,180) -->
+          <g id="head-assembly" transform="translate(-24,10)">
+          <!-- neck: a wedge from the withers up to the skull, not a lump -->
+          <path class="coat neck" id="neck"
+                d="M456,196 C476,182 500,170 524,164 C540,160 552,164 556,174
+                   C560,188 548,206 528,218 C508,228 486,224 470,212 C462,206 458,200 456,196 Z"/>
+          <!-- the bib continues over the neck: white throat from the chest up to the jaw,
+               drawn after the neck fill so it is never hidden by it -->
+          <path class="bib bib-throat" id="bib-throat"
+                d="M551,172 C554,186 546,202 532,213 C524,219 516,222 510,222
+                   L512,210 C520,208 528,203 536,195 C544,187 548,179 548,170 Z"/>
+
+          <!-- collar: a band across the neck, front edge under the skull -->
+          <path class="collar" id="collar" d="M502,170 L514,166 L532,214 L520,218 Z"/>
+          <g class="tag gait" style="transform-origin:524px 218px">
+            <path class="tag-ring" d="M524,218 L523,228"/>
+            <circle class="tag-disc" cx="523" cy="236" r="6.2"/>
+            <path class="tag-mark" d="M520,236 h6 M523,233 v6"/>
+          </g>
+
+          <!-- head: skull, mask, eye/brow, then the near ear last -->
+          <g class="headgrp alive" style="transform-origin:540px 190px">
+            <g class="ear far" style="transform-origin:566px 146px">
+              <path class="ear-outer" d="M556,148 C554,128 558,110 564,102 C572,112 580,132 582,146 Z"/>
+            </g>
+            <path class="coat skull" id="skull"
+                  d="M540,172 C536,152 550,140 570,138 C586,136 598,142 604,152
+                     L630,162 C638,166 638,176 628,180 L608,186 C600,194 586,198 570,198
+                     C556,198 544,190 540,172 Z"/>
+            <path class="fur-white mask-muzzle"
+                  d="M604,152 C614,156 626,160 630,166 L612,184 C600,192 584,197 568,196
+                     C582,188 596,170 604,152 Z"/>
+            <path class="fur-white mask-blaze"
+                  d="M546,176 C550,186 558,193 568,196 L566,184 C558,180 552,174 550,164 Z"/>
+            <path class="nose" id="nose" d="M620,160 C631,161 637,168 634,175 C631,181 621,181 617,175 Z"/>
+            <path class="mouth" d="M612,184 C604,189 594,192 585,192"/>
+            <g class="eye alive" id="eye" style="transform-origin:588px 164px">
+              <ellipse class="eye-white" cx="588" cy="164" rx="7.6" ry="5.6"/>
+              <circle class="iris" cx="589" cy="164" r="4.6"/>
+              <circle class="pupil" cx="589.6" cy="164" r="2.2"/>
+              <circle class="glint" cx="587.2" cy="161.6" r="1.1"/>
+              <g class="lid alive" style="transform-origin:588px 170px">
+                <rect class="lid-skin" x="579.6" y="157" width="17.4" height="13.4" rx="4"/>
+              </g>
+            </g>
+            <path class="brow alive" d="M578,152 C584,148 594,148 601,151"/>
+            <g class="ear flick alive" id="ear-near" style="transform-origin:590px 150px">
+              <path class="ear-outer" d="M580,152 C580,128 586,110 594,104 C602,116 608,136 608,150 Z"/>
+              <path class="ear-inner" d="M586,148 C586,130 590,118 594,112 C599,122 602,136 602,147 Z"/>
+              <path class="ear-rim" d="M580,152 C580,128 586,110 594,104"/>
+            </g>
+          </g>
+          </g><!-- /#head-assembly -->
+
+          <!-- near foreleg LAST: it must pass over the neck and chest.
+               shoulder 498,214 -> elbow 482,252 -> wrist 485,340 (the reference pivots) -->
+          <g class="legwrap front near hopper" id="leg-near-front">
+           <g class="leg front near gait">
+            <g class="limb gait" style="transform-origin:498px 214px">
+              <circle class="pin" id="joint-shoulder-near-front" cx="498" cy="214" r="0.6"/>
+              <g class="blade gait" style="transform-origin:498px 214px">
+                <path class="scapula-plane" d="M498,204 C486,220 482,244 486,264
+                        C494,274 506,270 510,256 C514,236 508,212 498,204 Z"/>
+              </g>
+              <path class="segment upper-arm" id="segment-near-front-upper" d="M498,214 L482,252"/>
+              <g class="shank gait" style="transform-origin:482px 252px">
+                <circle class="pin" id="joint-elbow-near-front" cx="482" cy="252" r="0.6"/>
+                <path class="segment forearm" id="segment-near-front-lower" d="M482,252 L485,340"/>
+                <g class="pawgrp gait" style="transform-origin:485px 340px">
+                  <circle class="pin" id="joint-wrist-near-front" cx="485" cy="340" r="0.6"/>
+                  <path class="paw" id="paw-near-front" d="M479,324 L479,331 C479,334 482,334 488,334 L500,334 C505,334 506,329 502,326 L492,323 Z"/>
+                  <path class="toes" d="M498,334 L498,329 M504,332 L502,328"/>
+                  <circle class="pin" id="joint-paw-near-front" cx="490" cy="334" r="0.6"/>
+                </g>
+              </g>
+            </g>
+           </g>
+          </g>
+
+        </g><!-- /.bob -->
+      </g><!-- /#dog -->
+
+      <!-- particles live outside the dog so they never inherit his bob or transforms -->
+      <g class="fx" id="fur-layer"></g>
+      <g class="fx" id="heart-layer"></g>
+    </svg>
+  </div>
+
+  <section class="stats" aria-label="Run counters">
+    <div class="stat"><span class="k">Distance</span><span class="v" id="stat-distance">0.00 m</span></div>
+    <div class="stat"><span class="k">Steps</span><span class="v" id="stat-steps">0</span></div>
+    <div class="stat"><span class="k">Elapsed</span><span class="v" id="stat-elapsed">0:00</span></div>
+    <div class="stat"><span class="k">Tail wags</span><span class="v" id="stat-wags">0</span></div>
+  </section>
+
+  <div class="controls" id="controls">
+    <div class="group paces" id="pace-buttons" role="group" aria-label="Pace"></div>
+    <div class="group">
+      <button type="button" class="btn" id="btn-prev" aria-label="Previous pace">&#8592;</button>
+      <button type="button" class="btn" id="btn-next" aria-label="Next pace">&#8594;</button>
+      <button type="button" class="btn toggle" id="btn-pause" aria-pressed="false">Pause</button>
+      <button type="button" class="btn toggle" id="btn-sky" aria-pressed="false">Night</button>
+      <button type="button" class="btn toggle" id="btn-pet" aria-pressed="false">Pet him</button>
+    </div>
+  </div>
+
+  <p class="hint">Keys: <kbd>&#8592;</kbd> <kbd>&#8594;</kbd> pace · <kbd>space</kbd> pause ·
+    <kbd>n</kbd> day/night. The walk is the same scene at every pace: one dial, <code>--cycle</code>,
+    drives legs, bob, tail, shadow and the four parallax layers.</p>
+</main>
+
+<footer class="meta" id="run-meta">
+  <h2>Run metadata</h2>
+  <dl>
+    <div class="row"><dt>Time Taken:</dt><dd id="meta-time">1h 32m 46s</dd></div>
+    <div class="row"><dt>Tokens Used:</dt><dd id="meta-tokens">1,289,226 (835,983 in + 453,243 out; 25,490,673 incl. cache reads)</dd></div>
+    <div class="row"><dt>Model:</dt><dd id="meta-model">qwen3.8-flash-next-iq3_s</dd></div>
+    <div class="row"><dt>Engine:</dt><dd id="meta-engine">Strata gateway &#8594; llama.cpp-compatible server, 192.168.1.67:8080 (server version unreported)</dd></div>
+    <div class="row"><dt>Thinking level:</dt><dd id="meta-thinking">high</dd></div>
+  </dl>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>

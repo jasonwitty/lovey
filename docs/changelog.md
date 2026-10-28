@@ -2,6 +2,12 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-28: VM 200 didn't start after a host reboot
+
+After a host restart, Strata looked down: VM 200 had no `onboot` flag, so llm-nixos stayed off until
+it was started by hand (`strata.service` itself is enabled and came up fine once the guest booted,
+ready ~2.5 min after VM start). Fixed with `qm set 200 --onboot 1`.
+
 ## 2026-10-27: switched to UD-Q4_K_XL for testing
 
 `strataConfig = "strata-unsloth-ud-q4_k_xl.json"`, `nixos-rebuild switch`. Loads in 2 min 22 s with all

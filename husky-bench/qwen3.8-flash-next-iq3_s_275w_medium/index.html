@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>husky-walk — a Siberian husky in the park</title>
+<link id="favicon" rel="icon" href="favicon.svg">
+<link rel="alternate icon" href="favicon.ico">
+<script>
+/* Apply theme before first paint. Cookie is primary; localStorage mirrors it
+   because file:// rejects cookies and private modes can throw. */
+(function(){
+  var v = null;
+  try { var m = document.cookie.match(/(?:^|;\s*)husky-sky=(day|night)/); if (m) v = m[1]; } catch (e) {}
+  if (!v) { try { v = localStorage.getItem('husky-sky'); } catch (e) {} }
+  if (v === 'night') document.documentElement.setAttribute('data-theme', 'night');
+})();
+</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>husky-walk</h1>
+  <p class="tagline">A Siberian husky walks the park loop. Pick a pace.</p>
+</header>
+
+<main>
+<svg id="scene" viewBox="0 0 900 460" data-speed="walk" data-paused="false"
+     role="img" aria-label="Animated husky walking through a scrolling park">
+  <defs>
+    <g id="strip-far">
+      <path d="M0,300 L110,242 L210,286 L330,248 L460,300 L580,254 L700,296 L810,258 L900,286 L900,340 L0,340 Z" fill="var(--hill-far)"/>
+    </g>
+    <g id="strip-mid">
+      <g fill="var(--tree)">
+        <rect x="58" y="250" width="10" height="86"/><ellipse cx="63" cy="238" rx="34" ry="42"/>
+        <rect x="236" y="262" width="9" height="74"/><ellipse cx="240" cy="252" rx="27" ry="34"/>
+        <rect x="418" y="248" width="11" height="88"/><ellipse cx="423" cy="234" rx="36" ry="44"/>
+        <rect x="602" y="260" width="9" height="76"/><ellipse cx="606" cy="250" rx="28" ry="34"/>
+        <rect x="788" y="252" width="10" height="84"/><ellipse cx="793" cy="240" rx="32" ry="40"/>
+      </g>
+    </g>
+    <g id="strip-near">
+      <g fill="var(--bush)">
+        <ellipse cx="70" cy="322" rx="52" ry="22"/>
+        <ellipse cx="255" cy="326" rx="44" ry="18"/>
+        <ellipse cx="470" cy="322" rx="58" ry="23"/>
+        <ellipse cx="690" cy="325" rx="46" ry="19"/>
+        <ellipse cx="860" cy="322" rx="50" ry="21"/>
+      </g>
+    </g>
+    <g id="strip-dirt">
+      <rect x="0" y="336" width="900" height="124" fill="var(--dirt)"/>
+      <rect x="0" y="336" width="900" height="4" fill="var(--dirt-edge)"/>
+      <g fill="var(--pebble)">
+        <ellipse cx="40" cy="352" rx="6" ry="2.5"/><ellipse cx="160" cy="368" rx="5" ry="2"/>
+        <ellipse cx="305" cy="356" rx="7" ry="2.5"/><ellipse cx="450" cy="372" rx="5" ry="2"/>
+        <ellipse cx="585" cy="350" rx="6" ry="2.5"/><ellipse cx="715" cy="366" rx="7" ry="3"/>
+        <ellipse cx="845" cy="354" rx="5" ry="2"/>
+      </g>
+    </g>
+  </defs>
+
+  <!-- sky -->
+  <rect x="0" y="0" width="900" height="460" fill="var(--sky)"/>
+  <g class="stars">
+    <g fill="var(--star)">
+      <circle cx="90" cy="52" r="1.6"/><circle cx="205" cy="90" r="1.2"/><circle cx="330" cy="40" r="1.5"/>
+      <circle cx="455" cy="96" r="1.2"/><circle cx="590" cy="56" r="1.6"/><circle cx="700" cy="110" r="1.1"/>
+      <circle cx="820" cy="46" r="1.4"/><circle cx="770" cy="150" r="1.1"/><circle cx="150" cy="140" r="1.2"/>
+    </g>
+  </g>
+  <circle class="luminary" cx="762" cy="72" r="26" fill="var(--sun)"/>
+
+  <!-- parallax scenery: four strips, four dials, cloned seamlessly -->
+  <g class="glide" style="--k:44"><use href="#strip-far"/><use href="#strip-far" x="900"/></g>
+  <g class="glide" style="--k:22"><use href="#strip-mid"/><use href="#strip-mid" x="900"/></g>
+  <g class="glide" style="--k:15"><use href="#strip-near"/><use href="#strip-near" x="900"/></g>
+  <g class="glide" style="--k:11"><use href="#strip-dirt"/><use href="#strip-dirt" x="900"/></g>
+
+  <!-- lamppost: post at x=664, glass centred (667.5, 166) -->
+  <g class="lamp">
+    <circle class="lamp-glow" cx="667.5" cy="166" r="46" fill="var(--lamp-glow)"/>
+    <rect x="661.5" y="166" width="5" height="174" fill="var(--lamp-post)"/>
+    <rect x="661.5" y="160" width="12" height="8" fill="var(--lamp-post)"/>
+    <rect x="652" y="146" width="31" height="40" rx="3" fill="var(--lamp-glass)" stroke="var(--lamp-post)" stroke-width="2"/>
+    <path d="M655,146 L667.5,132 L680,146 Z" fill="var(--lamp-post)"/>
+    <rect x="655" y="334" width="25" height="6" fill="var(--lamp-post)"/>
+  </g>
+
+  <!-- contact shadows: main ellipse + one dot per paw, declared OUTSIDE the dog
+       group so they never inherit its bob. Delays mirror each leg exactly. -->
+  <ellipse class="ground-shadow" cx="426" cy="352" rx="112" ry="11" fill="var(--shadow)"/>
+  <ellipse class="dot fr" cx="394" cy="352" rx="12" ry="3.5" fill="var(--shadow)"/>
+  <ellipse class="dot nr" cx="412" cy="352" rx="12" ry="3.5" fill="var(--shadow)"/>
+  <ellipse class="dot ff" cx="480" cy="352" rx="12" ry="3.5" fill="var(--shadow)"/>
+  <ellipse class="dot nf" cx="500" cy="352" rx="12" ry="3.5" fill="var(--shadow)"/>
+
+  <!-- ===================== the dog (faces right; we see his right side) ==== -->
+  <g id="dog">
+    <title>Click him — he likes it</title>
+
+    <!-- FAR (left) hind limb -->
+    <g class="leg far-rear">
+      <line class="thigh" x1="392" y1="223" x2="376" y2="270" stroke="var(--coat-far)" stroke-width="23" stroke-linecap="round"/>
+      <g class="shin">
+        <path class="crutch" d="M392,223 C378,236 368,256 376,270 C382,282 394,300 402,318 L414,314 C404,292 396,268 400,244 Z" fill="var(--coat-far)"/>
+        <line class="shank" x1="376" y1="270" x2="392" y2="316" stroke="var(--coat-far)" stroke-width="13" stroke-linecap="round"/>
+        <g class="pawgrp">
+          <line class="pastern" x1="392" y1="316" x2="394" y2="334" stroke="var(--coat-far)" stroke-width="10" stroke-linecap="round"/>
+          <path class="paw" d="M383,331 L406,331 C411,332 413,338 409,340 L385,340 C380,339 380,333 383,331 Z" fill="var(--fur-white-far)"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- FAR (left) foreleg, drawn first, darker for depth -->
+    <g class="leg far-fore">
+      <line class="upperarm" x1="478" y1="212" x2="464" y2="250" stroke="var(--coat-far)" stroke-width="21" stroke-linecap="round"/>
+      <g class="shin">
+        <line class="forearm" x1="464" y1="250" x2="466" y2="340" stroke="var(--coat-far)" stroke-width="14.5" stroke-linecap="round"/>
+        <g class="pawgrp">
+          <path class="paw" d="M455,334 L478,334 C483,335 485,341 481,343 L457,343 C452,342 452,336 455,334 Z" fill="var(--fur-white-far)"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- tail: rotate at the base only — length is rotation-invariant -->
+    <g class="tailgrp">
+      <g class="tail">
+        <path d="M352,206 C336,198 324,182 320,162 C317,148 322,138 330,140 C339,142 342,154 340,166 C338,180 344,194 356,200 Z" fill="var(--coat-mid)" stroke="var(--coat-dark)" stroke-width="1.5"/>
+        <g class="tailtip">
+          <path d="M320,162 C317,148 322,138 330,140 C339,142 342,154 340,166 C334,164 326,164 320,162 Z" fill="var(--fur-white)"/>
+          <circle class="pin tail-tip-pin" cx="330" cy="140" r="0.4" fill="none"/>
+        </g>
+      </g>
+      <circle class="pin tail-base-pin" cx="352" cy="206" r="0.4" fill="none"/>
+    </g>
+
+    <!-- body, topline, crutch, belly -->
+    <g class="torso">
+      <path d="M356,296 C346,280 344,252 350,228 C356,212 386,204 450,204 C494,204 518,212 528,226 C538,244 538,266 530,284 C522,300 506,310 486,314 L418,314 C392,314 368,310 356,296 Z" fill="var(--coat-mid)"/>
+      <path d="M358,230 C368,214 396,208 452,208 C496,208 518,214 526,228" fill="none" stroke="var(--coat-dark)" stroke-width="3" opacity="0.3"/>
+      <!-- hind crutch (near) sits on the body, femur leans back, shank forward -->
+      <g class="crutch-near">
+        <path d="M412,208 C398,224 388,246 394,268 C400,284 406,300 410,314 L424,310 C416,292 410,268 412,244 C413,230 413,218 412,208 Z" fill="var(--coat-dark)" opacity="0.18"/>
+      </g>
+      <!-- white bib: one continuous piece from two overlapping paths -->
+      <path class="bib bib-chest" d="M522,240 C530,262 528,286 518,304 L500,308 C510,286 510,262 504,244 Z" fill="var(--fur-white)"/>
+      <path class="bib bib-belly" d="M516,292 C486,304 436,308 396,304 L398,316 C440,322 490,318 518,306 Z" fill="var(--fur-white)"/>
+      <path class="bib bib-belly" d="M510,290 C478,300 428,302 386,298 L384,314 C428,320 480,318 512,310 Z" fill="var(--fur-white)"/>
+      <!-- collar: neck + throat at the base of the neck, tilted ~17deg fwd -->
+      <g class="collar">
+        <rect x="519" y="176" width="9" height="60" rx="2" fill="var(--collar)" transform="rotate(-17 523.5 206)"/>
+        <g class="taggrp">
+          <circle class="tag" cx="527" cy="240" r="5.5" fill="var(--tag)"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- neck + head, painted over the collar's front edge -->
+    <g class="head">
+      <path class="neck" d="M498,250 C510,226 528,206 546,192 L560,212 C546,226 534,246 528,264 C516,266 506,258 498,250 Z" fill="var(--coat-mid)"/>
+      <circle class="skull" cx="560" cy="182" r="36" fill="var(--coat-mid)"/>
+      <path class="muzzle" d="M590,170 L620,183 C624,186 624,193 620,196 L592,204 Z" fill="var(--fur-white)"/>
+      <path class="mask" d="M549,156 C559,150 573,154 579,166 L582,184 L577,205 C569,213 556,211 552,200 L548,173 Z" fill="var(--fur-white)"/>
+      <circle class="nose" cx="619" cy="189" r="5" fill="var(--nose)"/>
+      <path class="mouth" d="M612,200 C606,206 598,208 592,207" fill="none" stroke="var(--nose)" stroke-width="2" stroke-linecap="round"/>
+      <path class="tongue" d="M598,206 C604,214 602,224 594,226 L586,220 C592,216 594,210 592,206 Z" fill="var(--tongue)"/>
+      <g class="eyeg">
+        <circle class="eye" cx="576" cy="178" r="4.2" fill="var(--eye)"/>
+        <rect class="lid" x="571" y="173" width="11" height="11" fill="var(--coat-mid)"/>
+      </g>
+      <path class="brow" d="M568,166 L583,168" stroke="var(--fur-white)" stroke-width="2.5" stroke-linecap="round" opacity="0.9"/>
+      <!-- near ear: painted AFTER skull and mask, broad base, leaning back ~20deg -->
+      <g class="ear">
+        <path d="M547,152 L590,146 L549,98 Z" fill="var(--coat-dark)"/>
+        <path d="M554,148 L581,143 L556,110 Z" fill="var(--ear-inner)"/>
+      </g>
+    </g>
+
+    <!-- NEAR (right) hind limb: femur leans back, shank leans forward -->
+    <g class="leg near-rear">
+      <line class="thigh-outline" x1="410" y1="226" x2="394" y2="272" stroke="var(--coat-dark)" stroke-width="27" stroke-linecap="round" opacity="0.28"/>
+      <line class="thigh pin-holder" x1="410" y1="226" x2="394" y2="272" stroke="var(--coat-mid)" stroke-width="23" stroke-linecap="round"/>
+      <g class="shin">
+        <line class="shank" x1="394" y1="272" x2="410" y2="316" stroke="var(--coat-mid)" stroke-width="13" stroke-linecap="round"/>
+        <g class="pawgrp">
+          <line class="pastern" x1="410" y1="316" x2="412" y2="334" stroke="var(--coat-mid)" stroke-width="10" stroke-linecap="round"/>
+          <path class="paw" d="M401,331 L424,331 C429,332 431,338 427,340 L403,340 C398,339 398,333 401,331 Z" fill="var(--fur-white)"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- NEAR (right) foreleg: painted LAST, over head/neck/chest fur.
+         Chain hinged at the shoulder; the elbow is the SECOND joint. -->
+    <g class="leg near-fore">
+      <path class="blade" d="M498,214 L472,244 L492,252 L512,222 Z" fill="var(--coat-dark)" fill-opacity="0.22"/>
+      <line class="limb-outline" x1="498" y1="214" x2="482" y2="252" stroke="var(--coat-dark)" stroke-width="25" stroke-linecap="round" opacity="0.3"/>
+      <line class="upperarm" x1="498" y1="214" x2="482" y2="252" stroke="var(--coat-mid)" stroke-width="21" stroke-linecap="round"/>
+      <circle class="pin pin-shoulder" cx="498" cy="214" r="0.5" fill="none"/>
+      <g class="shin">
+        <line class="limb-outline" x1="482" y1="252" x2="485" y2="340" stroke="var(--coat-dark)" stroke-width="18.5" stroke-linecap="round" opacity="0.3"/>
+        <line class="forearm" x1="482" y1="252" x2="485" y2="340" stroke="var(--coat-mid)" stroke-width="14.5" stroke-linecap="round"/>
+        <circle class="pin pin-elbow" cx="482" cy="252" r="0.5" fill="none"/>
+        <g class="pawgrp">
+          <path class="paw" d="M474,332 L498,332 C503,333 505,339 501,341 L476,341 C471,340 471,334 474,332 Z" fill="var(--fur-white)"/>
+          <circle class="pin pin-wrist" cx="485" cy="340" r="0.4" fill="none"/>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- fx layer: hearts + shed clumps, always inside the viewBox -->
+  <g class="fx" id="fx"></g>
+</svg>
+
+<div class="stats" aria-live="off">
+  <span class="stat"><b id="stat-dist">0 m</b> walked</span>
+  <span class="stat"><b id="stat-steps">0</b> steps</span>
+  <span class="stat"><b id="stat-time">0:00</b> elapsed</span>
+</div>
+
+<div class="controls"></div>
+</main>
+
+<footer id="meta">
+  <div>Time Taken: <span id="m-time">10m 15s (11:32:14 PDT start → final audit pass, 2nd clean run; first clean at pass 5)</span></div>
+  <div>Tokens Used: <span id="m-tokens">113,145 (42,667 prompt + 70,478 completion, per session file)</span></div>
+  <div>Model: <span id="m-model">qwen3.8-flash-next-iq3_s</span></div>
+  <div>Engine: <span id="m-engine">Strata API (pi agent, llama.cpp-served iq3_s quant)</span></div>
+  <div>Thinking level: <span id="m-think">medium</span></div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "husky-bench-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Headless verification tooling for the husky-walk recreate benchmark (Playwright is quarantined to this directory).",
+  "type": "commonjs",
+  "scripts": {
+    "audit": "node audit.js",
+    "poses": "node poses.js",
+    "responsive": "node responsive.js",
+    "check": "node audit.js && node poses.js && node responsive.js"
+  },
+  "devDependencies": {
+    "playwright": "1.64.1"
+  }
+}

@@ -1,0 +1,933 @@
+/* ==========================================================================
+   husky-walk — theming + all animation.
+   One dial per gait: --cycle. Every limb, bob, nod, wag, shadow AND the four
+   parallax layers is expressed as a multiple of it, so changing pace never
+   re-authors a path and the depth ratios between layers are preserved.
+   ========================================================================== */
+
+/* ------------------------------ page + scene themes ---------------------- */
+html[data-theme="day"] {
+  --paper: #f3f6f9;
+  --ink: #1d2530;
+  --ink-soft: #5b6879;
+  --card: #ffffff;
+  --line: #d3dbe4;
+  --accent: #2f6f8f;
+  --btn-bg: #ffffff;
+  --btn-ink: #23303d;
+  --btn-on-bg: #2f6f8f;
+  --btn-on-ink: #ffffff;
+
+  --sky-top: #7ec0e8;
+  --sky-mid: #a8d6ef;
+  --sky-low: #d8ecf6;
+  --sun-o: 1;
+  --moon-o: 0;
+  --stars-o: 0;
+  --hill-far: #b6cfe0;
+  --hill-near: #9dbcca;
+  --trunk: #7c6a58;
+  --canopy: #6b9c78;
+  --bush: #4f7f5f;
+  --bush-top: #5f9070;
+  --grass: #527f5f;
+  --trail: #c9b189;
+  --trail-lip: #d8c49f;
+  --trail-lip2: #bda57c;
+  --grit: #ab9268;
+  --leaf: #b08a5c;
+  --lamp-post: #4a5563;
+  --lamp-glass: #ffe9a8;
+  --lamp-glow: #ffd98a;
+  --lamp-o: 0.25;
+  --lamp-pool: 0;
+
+  --coat-dark: #66748e;
+  --coat-mid: #7d8ca6;
+  --coat-light: #a9b6c8;
+  --fur-white: #ffffff;
+  --fur-shade: #cfd8e4;
+  --nose: #262c39;
+  --collar: #cf4b39;
+  --tag: #edbc4c;
+  --eye-white: #eef3f9;
+  --iris: #c98b32;
+  --pupil: #1b202b;
+  --shadow: #2c3547;
+  --shadow-o: 0.20;
+  --heart: #e2617a;
+  --tuft: #97a4b8;
+}
+
+html[data-theme="night"] {
+  --paper: #0e1220;
+  --ink: #e7ecf5;
+  --ink-soft: #98a4b8;
+  --card: #151b2c;
+  --line: #2a3348;
+  --accent: #7fb6d9;
+  --btn-bg: #1b2334;
+  --btn-ink: #dfe6f1;
+  --btn-on-bg: #7fb6d9;
+  --btn-on-ink: #0e1220;
+
+  --sky-top: #070b1c;
+  --sky-mid: #121a35;
+  --sky-low: #232c4c;
+  --sun-o: 0;
+  --moon-o: 1;
+  --stars-o: 1;
+  --hill-far: #26304f;
+  --hill-near: #1f2740;
+  --trunk: #2b2f3d;
+  --canopy: #26403c;
+  --bush: #1e3330;
+  --bush-top: #26403b;
+  --grass: #24403a;
+  --trail: #464e66;
+  --trail-lip: #555e79;
+  --trail-lip2: #3b4258;
+  --grit: #3a4157;
+  --leaf: #5b5468;
+  --lamp-post: #232a3a;
+  --lamp-glass: #ffefc2;
+  --lamp-glow: #ffdf9c;
+  --lamp-o: 1;
+  --lamp-pool: 0.5;
+
+  /* the coat darkens at night but the white underside stays high-value white */
+  --coat-dark: #333d52;
+  --coat-mid: #48556d;
+  --coat-light: #61708c;
+  --fur-white: #f4f7fc;
+  --fur-shade: #7f8ca4;
+  --nose: #10141d;
+  --collar: #b8412f;
+  --tag: #d8ab45;
+  --eye-white: #dfe8f5;
+  --iris: #e0a54a;
+  --pupil: #0b0e15;
+  --shadow: #05070f;
+  --shadow-o: 0.40;
+  --heart: #ef7f95;
+  --tuft: #6d7a94;
+}
+
+/* ------------------------------ the pace table -------------------------- */
+:root {
+  --cycle: 0.78s;
+
+  /* parallax dials: pure multiples of --cycle, so the ratio between the four
+     layers (the depth cue) is identical at every pace */
+  /* depth ladder is fixed (far : mid : ground = 6.5 : 3.25 : 1); the ground multiplier
+     is per-pace, sized so a planted paw travels exactly as far as the path does.
+     Measured by tools/audit.js -> "planted paw does not slide". */
+  --k-far: 28.3;
+  --k-mid: 14.1;
+  --k-near: 4.35;
+  --k-dirt: 4.35;
+  --glide-far: calc(var(--cycle) * var(--k-far));
+  --glide-mid: calc(var(--cycle) * var(--k-mid));
+  --glide-near: calc(var(--cycle) * var(--k-near));
+  --glide-dirt: calc(var(--cycle) * var(--k-dirt));
+}
+
+html[data-speed="stroll"] {
+  --cycle: 1.05s;
+  --f-strike: -16deg; --f-mid: 0deg;   --f-off: 15deg;  --f-swing: 3deg;  --f-aim: -18deg;
+  --fe-strike: 7deg;  --fe-off: 11deg; --fe-fold: 52deg; --fe-aim: 18deg;
+  --foot-plant: 0deg; --foot-flat: 0deg; --foot-push: 8deg;  --foot-lift: -26deg; --foot-aim: -6deg;
+  --hfoot-plant: 0deg; --hfoot-flat: 0deg; --hfoot-push: 6deg; --hfoot-lift: -10deg; --hfoot-aim: -3deg;
+  --h-strike: -13deg; --h-mid: 6deg;   --h-off: 18deg;  --h-swing: -9deg; --h-aim: -15deg;
+  --hk-strike: -12deg; --hk-off: -8deg; --hk-fold: 42deg; --hk-aim: 8deg;
+  --bob-load: 1.5px; --bob-off: -.5px; --bob-air: -1.5px; --bob-land: 0px;
+  --tail-lo: 2deg;  --tail-hi: 16deg;
+  --beats: 4;
+  --k-far: 37.05; --k-mid: 18.5; --k-near: 5.7; --k-dirt: 5.7;
+}
+html[data-speed="walk"] {
+  --cycle: 0.78s;
+  --f-strike: -22deg; --f-mid: -1deg;  --f-off: 20deg;  --f-swing: 3deg;  --f-aim: -24deg;
+  --fe-strike: 8deg;  --fe-off: 12deg; --fe-fold: 56deg; --fe-aim: 20deg;
+  --foot-plant: 0deg; --foot-flat: 0deg; --foot-push: 7deg; --foot-lift: -30deg; --foot-aim: -8deg;
+  --hfoot-plant: 0deg; --hfoot-flat: 0deg; --hfoot-push: 8deg; --hfoot-lift: -12deg; --hfoot-aim: -4deg;
+  --h-strike: -16deg; --h-mid: 6deg;   --h-off: 22deg;  --h-swing: -4deg; --h-aim: -18deg;
+  --hk-strike: -12deg; --hk-off: -8deg; --hk-fold: 40deg; --hk-aim: 8deg;
+  --bob-load: 2px; --bob-off: -.5px; --bob-air: -2px;  --bob-land: 0px;
+  --tail-lo: 0deg;  --tail-hi: 18deg;
+  --beats: 4;
+  --k-far: 28.3; --k-mid: 14.1; --k-near: 4.35; --k-dirt: 4.35;
+}
+html[data-speed="hop"] {
+  --cycle: 0.62s;
+  --f-strike: -20deg; --f-mid: -2deg;  --f-off: 24deg;  --f-swing: 5deg;  --f-aim: -22deg;
+  --fe-strike: 8deg;  --fe-off: 12deg; --fe-fold: 66deg; --fe-aim: 24deg;
+  --foot-plant: 0deg; --foot-flat: 0deg; --foot-push: 8deg; --foot-lift: -34deg; --foot-aim: -8deg;
+  --hfoot-plant: 0deg; --hfoot-flat: 0deg; --hfoot-push: 5deg; --hfoot-lift: -14deg; --hfoot-aim: -4deg;
+  --h-strike: -18deg; --h-mid: 5deg;   --h-off: 28deg;  --h-swing: -8deg; --h-aim: -20deg;
+  --hk-strike: -14deg; --hk-off: -10deg; --hk-fold: 54deg; --hk-aim: 10deg;
+  --bob-load: 1.6px; --bob-off: -6px; --bob-air: -20px; --bob-land: 2px;
+  --tail-lo: -8deg; --tail-hi: 26deg;
+  --beats: 3;
+  --k-far: 28.9; --k-mid: 14.46; --k-near: 4.45; --k-dirt: 4.45;
+}
+html[data-speed="zoomies"] {
+  --cycle: 0.38s;
+  --f-strike: -30deg; --f-mid: -6deg;  --f-off: 34deg;  --f-swing: 0deg;  --f-aim: -34deg;
+  --fe-strike: 8deg;  --fe-off: 14deg; --fe-fold: 64deg; --fe-aim: 26deg;
+  --foot-plant: 0deg; --foot-flat: 0deg; --foot-push: 7deg; --foot-lift: -34deg; --foot-aim: -10deg;
+  --hfoot-plant: 0deg; --hfoot-flat: 0deg; --hfoot-push: 7deg; --hfoot-lift: -16deg; --hfoot-aim: -6deg;
+  --h-strike: -24deg; --h-mid: -4deg;  --h-off: 36deg;  --h-swing: -2deg; --h-aim: -28deg;
+  --hk-strike: -16deg; --hk-off: -12deg; --hk-fold: 52deg; --hk-aim: 12deg;
+  --bob-load: 1.6px; --bob-off: -4px; --bob-air: -16px; --bob-land: 2px;
+  --tail-lo: -38deg; --tail-hi: -24deg;
+  --beats: 2;
+  --k-far: 13.0; --k-mid: 6.5; --k-near: 2.0; --k-dirt: 2.0;
+}
+
+/* ------------------------------ page chrome ----------------------------- */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Cantarell,
+    "Helvetica Neue", Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  transition: background 240ms ease, color 240ms ease;
+}
+
+.chrome { padding: 18px 20px 4px; max-width: 940px; margin: 0 auto; width: 100%; }
+.chrome h1 {
+  margin: 0;
+  font-size: clamp(22px, 4vw, 34px);
+  letter-spacing: 0.01em;
+}
+.chrome .tagline { margin: 4px 0 0; color: var(--ink-soft); font-size: 15px; }
+
+main {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 14px 20px 8px;
+}
+
+.scene {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--sky-mid);
+}
+#scene-svg { display: block; width: 100%; height: auto; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+.stat {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  padding: 8px 10px;
+}
+.stat .k { display: block; font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-soft); }
+.stat .v { display: block; font-variant-numeric: tabular-nums; font-size: 19px; font-weight: 600; }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+.group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.btn {
+  font: inherit;
+  font-size: 15px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  cursor: pointer;
+  min-width: 44px;
+}
+.btn:hover { border-color: var(--accent); }
+.btn[aria-pressed="true"], .btn.is-on {
+  background: var(--btn-on-bg);
+  color: var(--btn-on-ink);
+  border-color: var(--btn-on-bg);
+}
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.hint { color: var(--ink-soft); font-size: 13.5px; margin: 12px 0 0; }
+.hint kbd, .hint code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 5px;
+  background: var(--card);
+}
+
+/* The footer is never hidden by any state. */
+.meta {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 940px;
+  margin: 10px auto 26px;
+  padding: 0 20px;
+}
+.meta h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  color: var(--ink-soft);
+  margin: 0 0 8px;
+}
+.meta dl { margin: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 12px 14px; }
+.meta .row { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 3px 0; }
+.meta dt { font-weight: 600; min-width: 132px; }
+.meta dd { margin: 0; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 430px) {
+  .chrome, main, .meta { padding-left: 12px; padding-right: 12px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .controls { flex-direction: column; align-items: stretch; }
+  .group { justify-content: flex-start; }
+  .btn { font-size: 14px; padding: 8px 11px; }
+  .meta dt { min-width: 112px; }
+}
+
+/* ==========================================================================
+   SCENE PAINT
+   Everything inside a <use> clone is themed with custom properties inherited
+   from the svg root: class rules that depend on ancestors cannot reach clones,
+   and fill="url(#…)" paints black on them.
+   ========================================================================== */
+#scene-svg {
+  transform-box: view-box;
+}
+#scene-svg * { transform-box: view-box; }
+
+.sky { fill: var(--sky-mid); }
+.sun  { fill: #ffe9a8; opacity: var(--sun-o); }
+.moon { opacity: var(--moon-o); }
+.moon-disc { fill: #eef1f7; }
+.moon-bite { fill: var(--sky-top); }
+
+.hill-far  { fill: var(--hill-far); }
+.hill-near { fill: var(--hill-near); }
+.trunk  { fill: var(--trunk); }
+.canopy { fill: var(--canopy); }
+.bush-body { fill: var(--bush); }
+.bush-top  { fill: var(--bush-top); }
+.blade-grass { fill: none; stroke: var(--grass); stroke-width: 2.6; stroke-linecap: round; }
+.path-body { fill: var(--trail); }
+.path-lip  { fill: var(--trail-lip); }
+.path-lip2 { fill: var(--trail-lip2); }
+.pebble { fill: var(--grit); }
+.scuff  { fill: none; stroke: var(--grit); stroke-width: 2.4; stroke-linecap: round; opacity: .8; }
+.leaf   { fill: var(--leaf); opacity: .85; }
+
+.lamp-post    { fill: var(--lamp-post); }
+.lamp-foot    { fill: var(--lamp-post); }
+.lamp-cap     { fill: var(--lamp-post); }
+.lamp-collar  { fill: var(--lamp-post); }
+.lamp-glass   { fill: var(--lamp-glass); opacity: var(--lamp-o); }
+.lamp-frame   { fill: none; stroke: var(--lamp-post); stroke-width: 2.2; stroke-linejoin: round; }
+.lamp-filament{ fill: #fff6d8; opacity: calc(var(--lamp-o) * 0.9); }
+.lamp-halo    { opacity: calc(var(--lamp-o) * 0.85); }
+/* the lamp only lights the path when it is actually lit */
+.lamp-pool    { opacity: var(--lamp-pool); }
+
+.contact-shadow { fill: var(--shadow); opacity: var(--shadow-o); transform-box: fill-box; transform-origin: center; }
+.dot { fill: var(--shadow); opacity: 0; transform-box: fill-box; transform-origin: center; }
+
+/* ------------------------------ the animal ------------------------------ */
+.coat        { fill: var(--coat-mid); }
+.topline     { fill: none; stroke: var(--coat-light); stroke-width: 5; stroke-linecap: round; opacity: .55; }
+.haunch-plane, .thigh-plane, .scapula-plane {
+  fill: var(--coat-dark);
+  opacity: .26;              /* a filled plane lying on the body, never an outline */
+  stroke: none;
+}
+.bib   { fill: var(--fur-white); }
+.collar{ fill: var(--collar); }
+.tag-ring { fill: none; stroke: var(--tag); stroke-width: 2.2; }
+.tag-disc { fill: var(--tag); }
+.tag-mark { fill: none; stroke: var(--coat-dark); stroke-width: 1.6; opacity: .8; }
+
+.fur-white { fill: var(--fur-white); }
+.nose  { fill: var(--nose); }
+.mouth { fill: none; stroke: var(--nose); stroke-width: 2; stroke-linecap: round; opacity: .8; }
+.eye-white { fill: var(--eye-white); }
+.iris  { fill: var(--iris); }
+.pupil { fill: var(--pupil); }
+.glint { fill: #ffffff; }
+.lid-skin { fill: var(--coat-mid); }
+.brow  { fill: none; stroke: var(--coat-light); stroke-width: 3.4; stroke-linecap: round; opacity: .8; }
+
+.ear-outer { fill: var(--coat-mid); }
+.ear-inner { fill: var(--fur-white); opacity: .55; }
+.ear-rim   { fill: none; stroke: var(--coat-dark); stroke-width: 2.6; stroke-linecap: round; opacity: .5; }
+
+.tail-main, .tail-tip {
+  fill: none;
+  stroke: var(--coat-mid);
+  stroke-width: 20;
+  stroke-linecap: round;
+}
+.tail-tip { stroke: var(--coat-light); stroke-width: 14; stroke-linecap: butt; }
+
+.segment {
+  fill: none;
+  stroke: var(--coat-mid);
+  stroke-linecap: round;
+}
+/* the taper is the leg: upper arm 21, forearm 14.5 */
+.segment.upper-arm { stroke-width: 21; }
+.segment.forearm   { stroke-width: 14.5; }
+.segment.femur     { stroke-width: 24; }
+.segment.tibia     { stroke-width: 16; }
+.segment.pastern   { stroke-width: 12; }
+
+.leg.far .segment, .leg.far .paw { fill: var(--coat-dark); stroke: var(--coat-dark); }
+.leg.far .paw { stroke: none; }
+
+.paw  { fill: var(--coat-mid); stroke: var(--fur-shade); stroke-width: 1.4; stroke-opacity: .38; }
+.toes { fill: none; stroke: var(--fur-shade); stroke-width: 1.6; opacity: .8; }
+
+.pin { fill: #000; fill-opacity: 0; stroke: none; pointer-events: none; }
+
+.fx { pointer-events: none; }
+.heart { fill: var(--heart); opacity: .9; }
+.tuft  { fill: var(--tuft); opacity: .8; }
+
+/* ==========================================================================
+   KEYFRAMES
+   ========================================================================== */
+
+/* one slide per strip, speed is a dial */
+@keyframes glide {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-900px); }
+}
+
+/* ---- four-beat gait ------------------------------------------------------
+   Limb, shank and paw all share one phase grid - 0 strike, 22 mid-stance,
+   46 toe-off, 70 top of swing, 90 reaching for the next step - and the same easing
+   between keyframes. That is what makes it possible to author the FOOT in world
+   space: its rotation is the angle the sole should make with the path, minus the
+   two angles it hangs off. Authored per-joint instead, the accumulated rotation put
+   the paw 86 deg off the path mid-swing (tools/audit.js measures it). */
+@keyframes fore-gait {
+  0%   { transform: rotate(var(--f-strike)); animation-timing-function: linear; }
+  22%  { transform: rotate(var(--f-mid));    animation-timing-function: linear; }
+  46%  { transform: rotate(var(--f-off));    animation-timing-function: cubic-bezier(.36,.04,.4,1); }
+  70%  { transform: rotate(var(--f-swing));  animation-timing-function: cubic-bezier(.42,0,.58,1); }
+  90%  { transform: rotate(var(--f-aim));    animation-timing-function: cubic-bezier(.55,0,.85,.55); }
+  100% { transform: rotate(var(--f-strike)); }
+}
+/* the elbow folds through the swing and only straightens in the last few percent */
+@keyframes fore-shank {
+  0%   { transform: rotate(var(--fe-strike)); animation-timing-function: linear; }
+  22%  { transform: rotate(var(--fe-strike)); animation-timing-function: linear; }
+  46%  { transform: rotate(var(--fe-off));    animation-timing-function: cubic-bezier(.36,.04,.4,1); }
+  70%  { transform: rotate(var(--fe-fold));   animation-timing-function: cubic-bezier(.42,0,.58,1); }
+  90%  { transform: rotate(var(--fe-aim));    animation-timing-function: cubic-bezier(.55,0,.85,.55); }
+  100% { transform: rotate(var(--fe-strike)); }
+}
+@keyframes fore-paw {
+  0%   { transform: rotate(calc(var(--foot-plant) - var(--f-strike) - var(--fe-strike))); animation-timing-function: linear; }
+  22%  { transform: rotate(calc(var(--foot-flat)   - var(--f-mid)    - var(--fe-strike))); animation-timing-function: linear; }
+  46%  { transform: rotate(calc(var(--foot-push)   - var(--f-off)    - var(--fe-off)));    animation-timing-function: cubic-bezier(.36,.04,.4,1); }
+  70%  { transform: rotate(calc(var(--foot-lift)   - var(--f-swing)  - var(--fe-fold)));   animation-timing-function: cubic-bezier(.42,0,.58,1); }
+  90%  { transform: rotate(calc(var(--foot-aim)    - var(--f-aim)    - var(--fe-aim)));    animation-timing-function: cubic-bezier(.55,0,.85,.55); }
+  100% { transform: rotate(calc(var(--foot-plant)  - var(--f-strike) - var(--fe-strike))); }
+}
+/* hind limb: femur leans back from the hip, tibia forward to the hock, then straight down */
+@keyframes hind-gait {
+  0%   { transform: rotate(var(--h-strike)); animation-timing-function: linear; }
+  22%  { transform: rotate(var(--h-mid));    animation-timing-function: linear; }
+  46%  { transform: rotate(var(--h-off));    animation-timing-function: cubic-bezier(.36,.04,.4,1); }
+  70%  { transform: rotate(var(--h-swing));  animation-timing-function: cubic-bezier(.42,0,.58,1); }
+  90%  { transform: rotate(var(--h-aim));    animation-timing-function: cubic-bezier(.55,0,.85,.55); }
+  100% { transform: rotate(var(--h-strike)); }
+}
+@keyframes hind-shank {
+  0%   { transform: rotate(var(--hk-strike)); animation-timing-function: linear; }
+  22%  { transform: rotate(var(--hk-strike)); animation-timing-function: linear; }
+  46%  { transform: rotate(var(--hk-off));    animation-timing-function: cubic-bezier(.36,.04,.4,1); }
+  70%  { transform: rotate(var(--hk-fold));   animation-timing-function: cubic-bezier(.42,0,.58,1); }
+  90%  { transform: rotate(var(--hk-aim));    animation-timing-function: cubic-bezier(.55,0,.85,.55); }
+  100% { transform: rotate(var(--hk-strike)); }
+}
+@keyframes hind-paw {
+  0%   { transform: rotate(calc(var(--hfoot-plant) - var(--h-strike) - var(--hk-strike))); animation-timing-function: linear; }
+  22%  { transform: rotate(calc(var(--hfoot-flat)  - var(--h-mid)    - var(--hk-strike))); animation-timing-function: linear; }
+  46%  { transform: rotate(calc(var(--hfoot-push)  - var(--h-off)    - var(--hk-off)));    animation-timing-function: cubic-bezier(.36,.04,.4,1); }
+  70%  { transform: rotate(calc(var(--hfoot-lift)  - var(--h-swing)  - var(--hk-fold)));   animation-timing-function: cubic-bezier(.42,0,.58,1); }
+  90%  { transform: rotate(calc(var(--hfoot-aim)   - var(--h-aim)    - var(--hk-aim)));    animation-timing-function: cubic-bezier(.55,0,.85,.55); }
+  100% { transform: rotate(calc(var(--hfoot-plant) - var(--h-strike) - var(--hk-strike))); }
+}
+
+/* ---- gallop for zoomies: short stance, knees fold in the air, limbs straight
+   at the beat. Same idea, its own grid: 0 strike, 14 mid-stance, 30 toe-off,
+   52 top of the tuck, 80 reaching down. ---- */
+@keyframes fore-gallop {
+  0%   { transform: rotate(var(--f-strike)); animation-timing-function: linear; }
+  14%  { transform: rotate(var(--f-mid));    animation-timing-function: linear; }
+  30%  { transform: rotate(var(--f-off));    animation-timing-function: cubic-bezier(.3,.02,.35,1); }
+  52%  { transform: rotate(var(--f-swing));  animation-timing-function: cubic-bezier(.42,0,.58,1); }
+  80%  { transform: rotate(var(--f-aim));    animation-timing-function: cubic-bezier(.55,0,.85,.55); }
+  100% { transform: rotate(var(--f-strike)); }
+}
+@keyframes fore-shank-g {
+  0%   { transform: rotate(var(--fe-strike)); animation-timing-function: linear; }
+  14%  { transform: rotate(var(--fe-strike)); animation-timing-function: linear; }
+  30%  { transform: rotate(var(--fe-off));    animation-timing-function: cubic-bezier(.3,.02,.35,1); }
+  52%  { transform: rotate(var(--fe-fold));   animation-timing-function: cubic-bezier(.42,0,.58,1); }
+  80%  { transform: rotate(var(--fe-aim));    animation-timing-function: cubic-bezier(.55,0,.85,.55); }
+  100% { transform: rotate(var(--fe-strike)); }
+}
+@keyframes fore-paw-g {
+  0%   { transform: rotate(calc(var(--foot-plant) - var(--f-strike) - var(--fe-strike))); animation-timing-function: linear; }
+  14%  { transform: rotate(calc(var(--foot-flat)  - var(--f-mid)    - var(--fe-strike))); animation-timing-function: linear; }
+  30%  { transform: rotate(calc(var(--foot-push)  - var(--f-off)    - var(--fe-off)));    animation-timing-function: cubic-bezier(.3,.02,.35,1); }
+  52%  { transform: rotate(calc(var(--foot-lift)  - var(--f-swing)  - var(--fe-fold)));   animation-timing-function: cubic-bezier(.42,0,.58,1); }
+  80%  { transform: rotate(calc(var(--foot-aim)   - var(--f-aim)    - var(--fe-aim)));    animation-timing-function: cubic-bezier(.55,0,.85,.55); }
+  100% { transform: rotate(calc(var(--foot-plant) - var(--f-strike) - var(--fe-strike))); }
+}
+@keyframes hind-gallop {
+  0%   { transform: rotate(var(--h-strike)); animation-timing-function: linear; }
+  14%  { transform: rotate(var(--h-mid));    animation-timing-function: linear; }
+  30%  { transform: rotate(var(--h-off));    animation-timing-function: cubic-bezier(.3,.02,.35,1); }
+  52%  { transform: rotate(var(--h-swing));  animation-timing-function: cubic-bezier(.42,0,.58,1); }
+  80%  { transform: rotate(var(--h-aim));    animation-timing-function: cubic-bezier(.55,0,.85,.55); }
+  100% { transform: rotate(var(--h-strike)); }
+}
+@keyframes hind-shank-g {
+  0%   { transform: rotate(var(--hk-strike)); animation-timing-function: linear; }
+  14%  { transform: rotate(var(--hk-strike)); animation-timing-function: linear; }
+  30%  { transform: rotate(var(--hk-off));    animation-timing-function: cubic-bezier(.3,.02,.35,1); }
+  52%  { transform: rotate(var(--hk-fold));   animation-timing-function: cubic-bezier(.42,0,.58,1); }
+  80%  { transform: rotate(var(--hk-aim));    animation-timing-function: cubic-bezier(.55,0,.85,.55); }
+  100% { transform: rotate(var(--hk-strike)); }
+}
+@keyframes hind-paw-g {
+  0%   { transform: rotate(calc(var(--hfoot-plant) - var(--h-strike) - var(--hk-strike))); animation-timing-function: linear; }
+  14%  { transform: rotate(calc(var(--hfoot-flat)  - var(--h-mid)    - var(--hk-strike))); animation-timing-function: linear; }
+  30%  { transform: rotate(calc(var(--hfoot-push)  - var(--h-off)    - var(--hk-off)));    animation-timing-function: cubic-bezier(.3,.02,.35,1); }
+  52%  { transform: rotate(calc(var(--hfoot-lift)  - var(--h-swing)  - var(--hk-fold)));   animation-timing-function: cubic-bezier(.42,0,.58,1); }
+  80%  { transform: rotate(calc(var(--hfoot-aim)   - var(--h-aim)    - var(--hk-aim)));    animation-timing-function: cubic-bezier(.55,0,.85,.55); }
+  100% { transform: rotate(calc(var(--hfoot-plant) - var(--h-strike) - var(--hk-strike))); }
+}
+
+/* ---- body: absorbs the loading, dwells at the top of the swing ---- */
+@keyframes bob-gait {
+  /* walk family: the body dips once per support pair, so the bob runs at twice the
+     leg-cycle frequency - a four-beat walk has no flight phase, only two soft dips */
+  0%   { transform: translateY(var(--bob-land)); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  22%  { transform: translateY(var(--bob-load)); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  46%  { transform: translateY(var(--bob-air));  animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  72%  { transform: translateY(var(--bob-load)); animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  94%  { transform: translateY(var(--bob-air));  animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  100% { transform: translateY(var(--bob-land)); }
+}
+@keyframes bob-gallop {
+  /* leap family: fore impact dips, body extends and rises, hind impact dips, gather rises */
+  0%   { transform: translateY(var(--bob-load)); animation-timing-function: cubic-bezier(.3,.1,.4,1); }
+  14%  { transform: translateY(var(--bob-load)); animation-timing-function: cubic-bezier(.3,-.35,.5,1); }
+  34%  { transform: translateY(var(--bob-air));  animation-timing-function: cubic-bezier(.5,0,.5,.9); }
+  56%  { transform: translateY(var(--bob-load)); animation-timing-function: cubic-bezier(.3,.1,.4,1); }
+  70%  { transform: translateY(var(--bob-load)); animation-timing-function: cubic-bezier(.3,-.25,.5,1); }
+  88%  { transform: translateY(var(--bob-air));  animation-timing-function: cubic-bezier(.5,0,.5,.9); }
+  100% { transform: translateY(var(--bob-load)); }
+}
+@keyframes shadow-gait {
+  0%   { transform: scale(1.05, .94); opacity: calc(var(--shadow-o) * 1.25); }
+  22%  { transform: scale(1.03, .96); opacity: calc(var(--shadow-o) * 1.15); }
+  46%  { transform: scale(.96, 1.03); opacity: calc(var(--shadow-o) * .85); }
+  72%  { transform: scale(1.03, .96); opacity: calc(var(--shadow-o) * 1.15); }
+  94%  { transform: scale(.96, 1.03); opacity: calc(var(--shadow-o) * .85); }
+  100% { transform: scale(1.05, .94); opacity: calc(var(--shadow-o) * 1.25); }
+}
+@keyframes dot-tap {
+  0%   { opacity: .0;  transform: scale(.7, .7); }
+  6%   { opacity: .55; transform: scale(1.1, 1); }
+  30%  { opacity: .34; transform: scale(1.02, 1); }
+  48%  { opacity: .0;  transform: scale(.96, 1); }
+  100% { opacity: .0;  transform: scale(.96, 1); }
+}
+@keyframes dot-tap-g {
+  0%   { opacity: .0;  transform: scale(.7, .7); }
+  5%   { opacity: .6;  transform: scale(1.14, 1); }
+  26%  { opacity: .3;  transform: scale(1.02, 1); }
+  40%  { opacity: .0;  transform: scale(.96, 1); }
+  100% { opacity: .0;  transform: scale(.96, 1); }
+}
+
+/* ---- tail: rotation only, so its length is identical in every gait ---- */
+@keyframes tail-gait {
+  0%   { transform: rotate(var(--tail-lo)); }
+  38%  { transform: rotate(var(--tail-hi)); }
+  72%  { transform: rotate(var(--tail-lo)); }
+  100% { transform: rotate(var(--tail-lo)); }
+}
+@keyframes tail-tip-gait {
+  0%   { transform: rotate(calc(var(--tail-lo) * .6 - 4deg)); }
+  52%  { transform: rotate(calc(var(--tail-hi) * .8 + 6deg)); }
+  100% { transform: rotate(calc(var(--tail-lo) * .6 - 4deg)); }
+}
+
+/* ---- secondary action that never stops while he is alive ---- */
+@keyframes head-look {
+  0%   { transform: rotate(-2.2deg) translateY(0.6px); }
+  30%  { transform: rotate(1.4deg)  translateY(-0.6px); }
+  55%  { transform: rotate(3deg)    translateY(0.4px); }
+  80%  { transform: rotate(-1deg)   translateY(-0.4px); }
+  100% { transform: rotate(-2.2deg) translateY(0.6px); }
+}
+@keyframes ear-flick {
+  0%, 58%  { transform: rotate(0deg); }
+  63%      { transform: rotate(-9deg); }
+  69%      { transform: rotate(4deg); }
+  74%, 100%{ transform: rotate(0deg); }
+}
+@keyframes blink {
+  0%, 88%   { transform: scaleY(0); }
+  91%, 94%  { transform: scaleY(1); }
+  97%, 100% { transform: scaleY(0); }
+}
+@keyframes brow-lift {
+  0%, 70%   { transform: translateY(0); }
+  78%       { transform: translateY(-1.6px); }
+  86%, 100% { transform: translateY(0); }
+}
+@keyframes breath {
+  0%   { transform: scale(1, 1); }
+  50%  { transform: scale(1.012, 1.018); }
+  100% { transform: scale(1, 1); }
+}
+@keyframes tag-swing {
+  0%   { transform: rotate(-9deg); }
+  35%  { transform: rotate(7deg); }
+  70%  { transform: rotate(-6deg); }
+  100% { transform: rotate(-9deg); }
+}
+
+/* ---- hop: the RIGHT foreleg (the near one) detaches once, arcs back, lands behind ---- */
+@keyframes leg-detach {
+  0%   { transform: translate(0, 0) rotate(0deg);      opacity: 1; animation-timing-function: cubic-bezier(.2,.6,.3,1); }
+  14%  { transform: translate(-28px, -32px) rotate(-9deg); opacity: 1; animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  34%  { transform: translate(-96px, -16px) rotate(-17deg); opacity: 1; animation-timing-function: cubic-bezier(.3,.5,.4,1); }
+  52%  { transform: translate(-172px, 2px) rotate(-9deg);  opacity: 1; animation-timing-function: cubic-bezier(.4,0,.7,1); }
+  64%  { transform: translate(-208px, 0px) rotate(-4deg);  opacity: 1; }
+  86%  { transform: translate(-214px, 0px) rotate(-3deg);  opacity: 1; animation-timing-function: ease-in; }
+  100% { transform: translate(-216px, 1px) rotate(-3deg);  opacity: 0; }
+}
+
+/* ---- particles: transform lives in the keyframes via custom properties,
+       because a CSS animation overrides an SVG transform attribute ---- */
+@keyframes heart-rise {
+  0%   { transform: translate(var(--x), var(--y)) scale(.35); opacity: 0; }
+  14%  { opacity: .95; }
+  55%  { transform: translate(calc(var(--x) + var(--dx)), calc(var(--y) - 62px)) scale(var(--s)); opacity: .9; }
+  100% { transform: translate(calc(var(--x) + var(--dx2)), calc(var(--y) - 118px)) scale(calc(var(--s) * 1.12)); opacity: 0; }
+}
+@keyframes fur-tumble {
+  0%   { transform: translate(var(--x), var(--y)) rotate(0deg) scale(var(--s)); opacity: 0; }
+  10%  { opacity: .85; }
+  100% { transform: translate(calc(var(--x) + var(--dx)), calc(var(--y) + var(--dy))) rotate(var(--spin)) scale(var(--s)); opacity: 0; }
+}
+
+/* ==========================================================================
+   ANIMATION WIRING
+   ========================================================================== */
+.parallax .tile {
+  animation-name: glide;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.parallax.far  .tile { animation-duration: var(--glide-far); }
+.parallax.mid  .tile { animation-duration: var(--glide-mid); }
+.parallax.near .tile { animation-duration: var(--glide-near); }
+.parallax.dirt .tile { animation-duration: var(--glide-dirt); }
+
+/* every animated leg part shares one duration and one delay list */
+.leg .limb, .leg .shank, .leg .pawgrp, .leg .blade {
+  animation-duration: var(--cycle);
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+  animation-timing-function: linear;
+}
+.bob      { animation-duration: var(--cycle); animation-iteration-count: infinite; animation-fill-mode: both; }
+.contact-shadow, .dot, .tailbase, .tailtip, .tag {
+  animation-duration: var(--cycle);
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+
+/* alive: never paused with the gait */
+.headgrp { animation: head-look calc(var(--cycle) * 3.4) ease-in-out infinite; }
+.stars { opacity: var(--stars-o); fill: #eaf0ff; }
+.ear     { animation: ear-flick calc(var(--cycle) * 4.6) ease-in-out infinite; }
+.ear.far .ear-outer { fill: var(--coat-dark); }
+.ear.far { animation: none; }
+.lid     { animation: blink calc(var(--cycle) * 5.2) steps(1, end) infinite; }
+.brow    { animation: brow-lift calc(var(--cycle) * 6.1) ease-in-out infinite; }
+.torso   { animation: breath calc(var(--cycle) * 3.1) ease-in-out infinite; transform-box: fill-box; transform-origin: 60% 70%; }
+.tag     { animation-name: tag-swing; animation-timing-function: ease-in-out; }
+.tailbase{ animation-name: tail-gait; animation-timing-function: ease-in-out; }
+.tailtip { animation-name: tail-tip-gait; animation-timing-function: ease-in-out; animation-delay: calc(var(--cycle) * -0.18); }
+
+/* ---- stroll / walk / hop: four-beat walk (hop beats with three legs) ---- */
+html[data-speed="stroll"] .leg.front .limb,
+html[data-speed="walk"]   .leg.front .limb,
+html[data-speed="hop"]    .leg.front .limb { animation-name: fore-gait; }
+html[data-speed="stroll"] .leg.front .shank,
+html[data-speed="walk"]   .leg.front .shank,
+html[data-speed="hop"]    .leg.front .shank { animation-name: fore-shank; }
+html[data-speed="stroll"] .leg.front .pawgrp,
+html[data-speed="walk"]   .leg.front .pawgrp,
+html[data-speed="hop"]    .leg.front .pawgrp { animation-name: fore-paw; }
+html[data-speed="stroll"] .leg.rear .limb,
+html[data-speed="walk"]   .leg.rear .limb,
+html[data-speed="hop"]    .leg.rear .limb { animation-name: hind-gait; }
+html[data-speed="stroll"] .leg.rear .shank,
+html[data-speed="walk"]   .leg.rear .shank,
+html[data-speed="hop"]    .leg.rear .shank { animation-name: hind-shank; }
+html[data-speed="stroll"] .leg.rear .pawgrp,
+html[data-speed="walk"]   .leg.rear .pawgrp,
+html[data-speed="hop"]    .leg.rear .pawgrp { animation-name: hind-paw; }
+html[data-speed="stroll"] .bob,
+html[data-speed="walk"]   .bob { animation-name: bob-gait; }
+html[data-speed="hop"]    .bob { animation-name: bob-gallop; }
+html[data-speed="stroll"] .contact-shadow,
+html[data-speed="walk"]   .contact-shadow { animation-name: shadow-gait; }
+html[data-speed="hop"]    .contact-shadow { animation-name: shadow-gait; animation-duration: calc(var(--cycle) * 1); }
+html[data-speed="stroll"] .dot,
+html[data-speed="walk"]   .dot,
+html[data-speed="hop"]    .dot { animation-name: dot-tap; }
+html[data-speed="stroll"] .blade,
+html[data-speed="walk"]   .blade,
+html[data-speed="hop"]    .blade { animation-name: blade-sway; }
+
+/* the scapula rotates with the limb but stays a plane on the body */
+@keyframes blade-sway {
+  0%   { transform: rotate(-5deg); }
+  46%  { transform: rotate(8deg); }
+  100% { transform: rotate(-5deg); }
+}
+
+/* ---- zoomies: a gallop. legs beat in pairs, shadow + bounce at half cycle ---- */
+html[data-speed="zoomies"] .leg.front .limb { animation-name: fore-gallop; }
+html[data-speed="zoomies"] .leg.front .shank { animation-name: fore-shank-g; }
+html[data-speed="zoomies"] .leg.front .pawgrp { animation-name: fore-paw-g; }
+html[data-speed="zoomies"] .leg.rear .limb { animation-name: hind-gallop; }
+html[data-speed="zoomies"] .leg.rear .shank { animation-name: hind-shank-g; }
+html[data-speed="zoomies"] .leg.rear .pawgrp { animation-name: hind-paw-g; }
+html[data-speed="zoomies"] .bob { animation-name: bob-gallop; }
+html[data-speed="zoomies"] .contact-shadow { animation-name: shadow-gallop; animation-duration: calc(var(--cycle) * .5); }
+html[data-speed="zoomies"] .dot { animation-name: dot-tap-g; }
+html[data-speed="zoomies"] .blade { animation-name: blade-sway; }
+html[data-speed="zoomies"] .tailbase { animation-timing-function: cubic-bezier(.4,0,.6,1); }
+
+/* ---- delays. ALL animated parts of a limb (limb, shank, paw, blade) and its
+       contact dot live in the same rule, so nothing can drift out of phase ---- */
+html[data-speed="stroll"] .leg.near.front .limb,
+html[data-speed="stroll"] .leg.near.front .shank,
+html[data-speed="stroll"] .leg.near.front .pawgrp,
+html[data-speed="stroll"] .leg.near.front .blade,
+html[data-speed="stroll"] .dot.nf,
+html[data-speed="walk"] .leg.near.front .limb,
+html[data-speed="walk"] .leg.near.front .shank,
+html[data-speed="walk"] .leg.near.front .pawgrp,
+html[data-speed="walk"] .leg.near.front .blade,
+html[data-speed="walk"] .dot.nf,
+html[data-speed="hop"] .leg.near.front .limb,
+html[data-speed="hop"] .leg.near.front .shank,
+html[data-speed="hop"] .leg.near.front .pawgrp,
+html[data-speed="hop"] .leg.near.front .blade,
+html[data-speed="hop"] .dot.nf { animation-delay: calc(var(--cycle) * 0); }
+
+html[data-speed="stroll"] .leg.far.rear .limb,
+html[data-speed="stroll"] .leg.far.rear .shank,
+html[data-speed="stroll"] .leg.far.rear .pawgrp,
+html[data-speed="stroll"] .leg.far.rear .blade,
+html[data-speed="stroll"] .dot.fr,
+html[data-speed="walk"] .leg.far.rear .limb,
+html[data-speed="walk"] .leg.far.rear .shank,
+html[data-speed="walk"] .leg.far.rear .pawgrp,
+html[data-speed="walk"] .leg.far.rear .blade,
+html[data-speed="walk"] .dot.fr,
+html[data-speed="hop"] .leg.far.rear .limb,
+html[data-speed="hop"] .leg.far.rear .shank,
+html[data-speed="hop"] .leg.far.rear .pawgrp,
+html[data-speed="hop"] .leg.far.rear .blade,
+html[data-speed="hop"] .dot.fr { animation-delay: calc(var(--cycle) * -0.04); }
+
+html[data-speed="stroll"] .leg.near.rear .limb,
+html[data-speed="stroll"] .leg.near.rear .shank,
+html[data-speed="stroll"] .leg.near.rear .pawgrp,
+html[data-speed="stroll"] .leg.near.rear .blade,
+html[data-speed="stroll"] .dot.nr,
+html[data-speed="walk"] .leg.near.rear .limb,
+html[data-speed="walk"] .leg.near.rear .shank,
+html[data-speed="walk"] .leg.near.rear .pawgrp,
+html[data-speed="walk"] .leg.near.rear .blade,
+html[data-speed="walk"] .dot.nr,
+html[data-speed="hop"] .leg.near.rear .limb,
+html[data-speed="hop"] .leg.near.rear .shank,
+html[data-speed="hop"] .leg.near.rear .pawgrp,
+html[data-speed="hop"] .leg.near.rear .blade,
+html[data-speed="hop"] .dot.nr { animation-delay: calc(var(--cycle) * -0.5); }
+
+html[data-speed="stroll"] .leg.far.front .limb,
+html[data-speed="stroll"] .leg.far.front .shank,
+html[data-speed="stroll"] .leg.far.front .pawgrp,
+html[data-speed="stroll"] .leg.far.front .blade,
+html[data-speed="stroll"] .dot.ff,
+html[data-speed="walk"] .leg.far.front .limb,
+html[data-speed="walk"] .leg.far.front .shank,
+html[data-speed="walk"] .leg.far.front .pawgrp,
+html[data-speed="walk"] .leg.far.front .blade,
+html[data-speed="walk"] .dot.ff,
+html[data-speed="hop"] .leg.far.front .limb,
+html[data-speed="hop"] .leg.far.front .shank,
+html[data-speed="hop"] .leg.far.front .pawgrp,
+html[data-speed="hop"] .leg.far.front .blade,
+html[data-speed="hop"] .dot.ff { animation-delay: calc(var(--cycle) * -0.54); }
+
+/* zoomies: pair beats */
+html[data-speed="zoomies"] .leg.near.front .limb,
+html[data-speed="zoomies"] .leg.near.front .shank,
+html[data-speed="zoomies"] .leg.near.front .pawgrp,
+html[data-speed="zoomies"] .leg.near.front .blade,
+html[data-speed="zoomies"] .dot.nf { animation-delay: calc(var(--cycle) * 0); }
+html[data-speed="zoomies"] .leg.far.front .limb,
+html[data-speed="zoomies"] .leg.far.front .shank,
+html[data-speed="zoomies"] .leg.far.front .pawgrp,
+html[data-speed="zoomies"] .leg.far.front .blade,
+html[data-speed="zoomies"] .dot.ff { animation-delay: calc(var(--cycle) * -0.1); }
+html[data-speed="zoomies"] .leg.near.rear .limb,
+html[data-speed="zoomies"] .leg.near.rear .shank,
+html[data-speed="zoomies"] .leg.near.rear .pawgrp,
+html[data-speed="zoomies"] .leg.near.rear .blade,
+html[data-speed="zoomies"] .dot.nr { animation-delay: calc(var(--cycle) * -0.5); }
+html[data-speed="zoomies"] .leg.far.rear .limb,
+html[data-speed="zoomies"] .leg.far.rear .shank,
+html[data-speed="zoomies"] .leg.far.rear .pawgrp,
+html[data-speed="zoomies"] .leg.far.rear .blade,
+html[data-speed="zoomies"] .dot.fr { animation-delay: calc(var(--cycle) * -0.6); }
+
+/* hop: the three remaining limbs beat together */
+html[data-speed="hop"] .leg.far.front .limb,
+html[data-speed="hop"] .leg.far.front .shank,
+html[data-speed="hop"] .leg.far.front .pawgrp,
+html[data-speed="hop"] .leg.far.front .blade,
+html[data-speed="hop"] .dot.ff,
+html[data-speed="hop"] .leg.near.rear .limb,
+html[data-speed="hop"] .leg.near.rear .shank,
+html[data-speed="hop"] .leg.near.rear .pawgrp,
+html[data-speed="hop"] .leg.near.rear .blade,
+html[data-speed="hop"] .dot.nr,
+html[data-speed="hop"] .leg.far.rear .limb,
+html[data-speed="hop"] .leg.far.rear .shank,
+html[data-speed="hop"] .leg.far.rear .pawgrp,
+html[data-speed="hop"] .leg.far.rear .blade,
+html[data-speed="hop"] .dot.fr { animation-delay: calc(var(--cycle) * 0); }
+
+/* ---- hop gag: one shot, fill both, never repeats. The leg is the NEAR one = his right ---- */
+html[data-speed="hop"] .legwrap.hopper {
+  animation: leg-detach calc(var(--cycle) * 2.6) ease-in-out both;
+}
+
+/* ---- pause stops the gait (and the world under it) but not the animal ---- */
+html[data-paused="true"] .gait,
+html[data-paused="true"] .tile { animation-play-state: paused; }
+html[data-paused="true"] .headgrp,
+html[data-paused="true"] .ear,
+html[data-paused="true"] .lid,
+html[data-paused="true"] .brow,
+html[data-paused="true"] .torso { animation-play-state: running; }
+
+/* ---- particles ---- */
+.heart { animation: heart-rise var(--dur, 2.2s) ease-out both; }
+.tuft  { animation: fur-tumble var(--dur, 1.3s) linear both; }
+
+/* ==========================================================================
+   STILL MODE (prefers-reduced-motion, or the user asks for it)
+   A correct still frame: pose is set by CSS, not left to an animation.
+   ========================================================================== */
+html[data-motion="still"] .gait,
+html[data-motion="still"] .tile,
+html[data-motion="still"] .headgrp,
+html[data-motion="still"] .ear,
+html[data-motion="still"] .lid,
+html[data-motion="still"] .brow,
+html[data-motion="still"] .torso,
+html[data-motion="still"] .heart,
+html[data-motion="still"] .tuft {
+  animation: none !important;
+}
+
+html[data-motion="still"] .leg.front .limb   { transform: rotate(-4deg); }
+html[data-motion="still"] .leg.front .shank  { transform: rotate(6deg); }
+html[data-motion="still"] .leg.front .pawgrp { transform: rotate(3deg); }
+html[data-motion="still"] .leg.front.far .limb   { transform: rotate(9deg); }
+html[data-motion="still"] .leg.front.far .shank  { transform: rotate(4deg); }
+html[data-motion="still"] .leg.rear .limb    { transform: rotate(4deg); }
+html[data-motion="still"] .leg.rear .shank   { transform: rotate(10deg); }
+html[data-motion="still"] .leg.rear .pawgrp  { transform: rotate(4deg); }
+html[data-motion="still"] .leg.rear.far .limb  { transform: rotate(-9deg); }
+html[data-motion="still"] .leg.rear.far .shank { transform: rotate(6deg); }
+html[data-motion="still"] .bob               { transform: translateY(2px); }
+html[data-motion="still"] .tailbase          { transform: rotate(10deg); }
+html[data-motion="still"] .tailtip           { transform: rotate(4deg); }
+html[data-motion="still"] .contact-shadow    { opacity: var(--shadow-o); }
+html[data-motion="still"] .dot.nf, html[data-motion="still"] .dot.nr { opacity: .4; }
+html[data-motion="still"] .dot.ff, html[data-motion="still"] .dot.fr { opacity: .25; }
+html[data-motion="still"] .headgrp           { transform: rotate(1.5deg); }
+
+/* a one-shot gag can never be the only thing hiding a limb */
+html[data-motion="still"][data-speed="hop"] .legwrap.hopper { opacity: 0; }
+html[data-motion="still"][data-speed="hop"] .leg.near.front .limb   { transform: rotate(14deg); }
+html[data-motion="still"][data-speed="hop"] .bob { transform: translateY(-6px); }
+
+/* no-JS fallback: the media query alone must still hold the scene still */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="live"]) .gait,
+  html:not([data-motion="live"]) .tile,
+  html:not([data-motion="live"]) .headgrp,
+  html:not([data-motion="live"]) .ear,
+  html:not([data-motion="live"]) .lid,
+  html:not([data-motion="live"]) .brow,
+  html:not([data-motion="live"]) .torso,
+  html:not([data-motion="live"]) .heart,
+  html:not([data-motion="live"]) .tuft { animation: none !important; }
+  html:not([data-motion="live"]) .leg.front .limb   { transform: rotate(-4deg); }
+  html:not([data-motion="live"]) .leg.front .shank  { transform: rotate(6deg); }
+  html:not([data-motion="live"]) .leg.rear .limb    { transform: rotate(4deg); }
+  html:not([data-motion="live"]) .leg.rear .shank   { transform: rotate(10deg); }
+  html:not([data-motion="live"]) .bob               { transform: translateY(2px); }
+  html:not([data-motion="live"]) .tailbase          { transform: rotate(10deg); }
+  html:not([data-motion="live"][data-speed="hop"]) .legwrap.hopper { opacity: 0; }
+}
+
+/* the still-mode opt-in button only exists in still mode */
+.btn-start { display: none; }
+html[data-motion="still"] .btn-start { display: inline-block; border-color: var(--accent); }

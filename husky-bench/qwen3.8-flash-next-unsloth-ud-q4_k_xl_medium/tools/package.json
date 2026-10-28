@@ -1,0 +1,14 @@
+{
+  "name": "husky-walk-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Headless verification tooling for the husky-walk-recreate benchmark",
+  "scripts": {
+    "audit": "node audit.js",
+    "poses": "node poses.js",
+    "responsive": "node responsive.js"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}
