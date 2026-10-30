@@ -2,6 +2,23 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-30: VM 200 at 24 vCPUs; core count and RAM speed don't limit Strata
+
+**Question:** 4 E-cores added to VM 200 (`cores: 20`, `affinity: 0-19`) looked unused. **Finding:** Strata
+used them (18 pool workers on guest CPUs 1–18, host thread on 0, CPU 19 spare); nothing to configure. But
+host threads 0–15 are the 8 P-cores *with* their hyperthread siblings, so 20 vCPUs ran on 12 physical
+cores.
+
+**Change:** `qm set 200 --cores 24 --affinity 0-23` (8 P-cores + HT, 8 E-cores; E-cores 24–31 left for the
+host). Benchmarked with RAM newly at 5600 MT/s: 20, 24, 16 (no SMT sharing) and 8 (P-cores only) vCPUs all
+gave the same prompt speed (849–852 / 1,928–1,929 tok/s at 4K / 16K, UD-Q4_K_XL) and decode within noise;
+4800 → 5600 MT/s gave +0.5% prompt. The GPU expert cache serves 85–95% of routed experts, so the CPU pool
+mostly waits. 12/12 sanity checks in every arm. Results:
+[benchmarks/standard](../benchmarks/standard/README.md#vcpu-layout-2026-10-30).
+
+**Gotcha:** `qm start` right after `qm shutdown` fails with `vfio 0000:01:00.0: Could not open
+'/dev/vfio/20': Device or resource busy`; wait ~30 s before starting.
+
 ## 2026-10-28: VM 200 didn't start after a host reboot
 
 After a host restart, Strata looked down: VM 200 had no `onboot` flag, so llm-nixos stayed off until

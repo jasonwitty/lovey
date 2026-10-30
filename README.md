@@ -24,7 +24,7 @@ serving Qwen3.8-Flash-Next IQ3_S on an OpenAI/Anthropic-compatible API, used fro
 |---|---|
 | Board | ASUS ROG Maximus Z790 Hero |
 | CPU | Intel i9-14900KS, microcode 0x133, 200 W PL1 / 253 W PL2, Intel default profile |
-| RAM | 4× 32 GB = 128 GB DDR5, **run at 4800 MT/s JEDEC** (unstable at 5200+ with 4 DIMMs) |
+| RAM | 4× 32 GB = 128 GB DDR5 (G.Skill F5-6000J3636F32G), **run at 5600 MT/s** since 2026-10-29 (BIOS settings still to be documented) |
 | GPUs | 2× Zotac RTX 3090 24 GB at `01:00` and `02:00`, PCIe 4.0 x8 each, no NVLink |
 | Boot disk | 250 GB SATA SSD (`sda`): Proxmox only |
 | Data disk | MSI M470 2 TB NVMe, 4K LBA: model store + VM disks |
@@ -61,7 +61,7 @@ benchmarks/   live metric snapshots (passive) and later benchmark runs
 
 ## Rebuild order
 
-1. BIOS: memory at 4800 JEDEC, CPU 200/253 W, VT-d on. See [proxmox-host.md](docs/proxmox-host.md#bios).
+1. BIOS: memory at 5600 MT/s, CPU 200/253 W, VT-d on. See [proxmox-host.md](docs/proxmox-host.md#bios).
 2. Proxmox host: repos, NVMe layout, VFIO, Gluster, fans. [proxmox-host.md](docs/proxmox-host.md#rebuild)
 3. VM 200 from `proxmox/etc/pve/qemu-server/200.conf`, then NixOS from `nixos/`. [nixos-guest.md](docs/nixos-guest.md#rebuild)
 4. Strata source build + model download. [strata.md](docs/strata.md#rebuild)

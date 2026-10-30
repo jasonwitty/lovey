@@ -95,6 +95,33 @@ run. IQ3_S rows are the two 275 W runs from the power-cap test.
 - All 12 sanity checks passed in both runs. Quality differences these checks can't see are left to
   husky-bench; Strata's yardstick puts UD-Q4_K_XL at 93.1% same-top-token as Q8_0 vs 87.7% for IQ3_S.
 
+## vCPU layout (2026-10-30)
+
+UD-Q4_K_XL ([`strata-unsloth-ud-q4_k_xl.json`](../../strata/strata-unsloth-ud-q4_k_xl.json)), 275 W,
+**RAM now at 5600 MT/s** (was 4800 for every run above). Each arm: `cores`/`affinity` set on VM 200,
+VM stopped and started, the boot-time engine load, then the suite (a1 used a plain service restart).
+Strata sizes its pool itself: one worker per vCPU except the host thread's and, from 20 up, one spare.
+
+| Arm | `cores` / `affinity` (host threads) | Pool | Folder | Prompt 4K | Prompt 16K | TTFT 16K | Decode short | Decode 4K | Decode 16K |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|
+| a1 | 20 / `0-19` (8P + HT, 4E) | 18 + host | `c5235db6` | 851 | 1,928 | 8.53 s | 72.6 | 73.0 | 76.5 |
+| b1 | **24 / `0-23` (8P + HT, 8E)** | 22 + host | `671ef3cb` | 852 | 1,929 | 8.52 s | 72.3 | 79.0 | 77.2 |
+| c1 | 16 / `0,2,…,14,16-23` (8P one thread each, 8E) | 15 + host | `1cf8a14a` | 849 | 1,929 | 8.53 s | 75.1 | 74.2 | 80.9 |
+| d1 | 8 / `0,2,…,14` (8P one thread each) | 7 + host | `d0ca7f08` | 849 | 1,928 | 8.53 s | 67.5 | 73.5 | 72.3 |
+| 10-27, 16 vCPU `0-15`, 4800 MT/s | | 15 + host | `3eb539d8` | 847 | 1,918 | 8.57 s | 65.7 | 68.9 | 76.3 |
+
+All 12 sanity checks passed in every arm. Peak GPU temps 51–58 / 59–67°C.
+
+- **The CPU is not the bottleneck.** Prompt speed is identical (±0.2%) from 8 to 24 vCPUs, with or
+  without hyperthread siblings, and decode differences are inside the ~10% sampling noise (d1 may be a
+  few % lower). 5600 vs 4800 MT/s RAM moved prompt speed by +0.5%.
+- Why: during decode 85–95% of the routed experts hit the GPUs' expert cache and 1–4% are copied over
+  PCIe, so the CPU pool computes only the few % left. Every pool worker shows the same ~45% busy on any
+  layout: they spin-wait for the GPUs. Prefill runs on the GPUs.
+- **Kept 24 / `0-23`.** It costs nothing in speed; c1 (16, no SMT sharing) would be equally fast and leave
+  16 host threads free if the planned LXCs need more CPU.
+- Speed for this quant is set by VRAM (how many experts fit in the cache) and the GPUs, not the host.
+
 ## Not tried yet
 
 - Huge pages for the expert arena: the engine logs `MAP_HUGETLB unavailable (needed 23983 2 MiB pages,

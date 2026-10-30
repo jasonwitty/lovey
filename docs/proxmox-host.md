@@ -5,9 +5,10 @@ All files referenced here are in [`proxmox/`](../proxmox) at their real paths.
 
 ## BIOS
 
-- **Memory: 4800 MT/s JEDEC, 1.1 V.** With 4 DIMMs, 5400 bootlooped and 5200 corrupted memory (see
-  [changelog](changelog.md#2026-10-25-board-swap-and-4-dimm-instability)). 5000 is untested; soak with
-  `systemd-run --unit=stab /root/stab.sh` before trusting it.
+- **Memory: 5600 MT/s** (tuned after 2026-10-28; the BIOS settings that made it stable are still to be
+  documented). At JEDEC defaults with 4 DIMMs, 5400 bootlooped and 5200 corrupted memory (see
+  [changelog](changelog.md#2026-10-25-board-swap-and-4-dimm-instability)), so it ran at 4800 JEDEC until then.
+  Soak any memory change with `systemd-run --unit=stab /root/stab.sh` before trusting it.
 - CPU: Intel default profile, PL1 200 W / PL2 253 W. Set it in the BIOS; a RAPL limit set from Linux
   does not survive a reboot.
 - VT-d on (needed for passthrough).
@@ -38,7 +39,12 @@ Files: `etc/fstab`, `etc/pve/storage.cfg`, `etc/pve/mapping/directory.cfg`.
 
 [`etc/pve/qemu-server/200.conf`](../proxmox/etc/pve/qemu-server/200.conf):
 
-- q35 / OVMF, `cpu: host`, 16 vCPU pinned to threads 0–15 (the P-cores; 16–31 are E-cores)
+- q35 / OVMF, `cpu: host`, 24 vCPU, `affinity: 0-23`: host threads 0–15 are the 8 P-cores with their
+  hyperthread siblings (0/1, 2/3, …), 16–23 are 8 E-cores; E-cores 24–31 stay free for the host and LXCs.
+  The set is shared by all vCPU threads (no 1:1 pinning), and the guest sees 24 single-thread cores.
+  Core count barely matters for Strata: 8 to 24 vCPUs benchmark the same
+  ([results](../benchmarks/standard/README.md#vcpu-layout-2026-10-30)). Changing `cores` needs a full stop and start;
+  wait ~30 s between `qm shutdown 200` and `qm start 200`, or vfio reports `/dev/vfio/20` busy.
 - 112 GB RAM, balloon 0. Passthrough pins all guest RAM, so leave ~10 GB for the host and LXCs
 - `hostpci0: 01:00`, `hostpci1: 02:00` (both `pcie=1`)
 - 100 GB disk on `nvme-thin`, virtiofs `models`, qemu guest agent
