@@ -21,6 +21,13 @@ git diff origin/main | grep -F -e "$(ssh jason@192.168.1.67 sudo cat /var/lib/st
    (symptom, cause, fix, how it was verified).
 3. Commit with a descriptive message.
 
+## When you run a benchmark
+
+Keep the quick lookup at the top of `benchmarks/README.md` current: every standard run gets a row (date,
+folder, quant, power cap, RAM speed, vCPU layout, what was tested, the six medians), and a settled
+question gets a line in "What's settled so far". Live snapshots get a row in their table. Do this in the
+same commit as the results, then push so the table is current on Gitea.
+
 ## Pushing
 
 Remote: `https://gt.wittyoneoff.com/jason/lovey.git`, branch `main`, local clone `~/Documents/GitHub/lovey`.
