@@ -153,6 +153,14 @@ Compared with Flash-Next UD-Q4_K_XL on the same day (a1).
   of RAM ([docs/MODELS.md](https://github.com/Niko1221/Strata/blob/main/docs/MODELS.md) in Strata), more than
   the guest's 109 GiB.
 
+## IQ3_S again (2026-10-30)
+
+Back on [`strata-iq3_s.json`](../../strata/strata-iq3_s.json) after the Qwen3.6 tests: 275 W, 5600 MT/s,
+24 vCPU. `848332f9`: prompt 1,752 / 3,022 tok/s at 4K / 16K, TTFT 16K 5.44 s, decode 122.2 / 112.2 / 112.9,
+12/12 sanity checks, expert cache 98–99% hit. Same as the 275 W runs of 10-27 (`5c64d992`, `16ea71d0`)
+within noise: the faster RAM and the new vCPU layout change nothing for IQ3_S either. pi from the
+workstation answers (`pi -p`: "lovey OK, qwen3.8-flash-next-iq3_s").
+
 ## Not tried yet
 
 - Huge pages for the expert arena: the engine logs `MAP_HUGETLB unavailable (needed 23983 2 MiB pages,

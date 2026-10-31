@@ -3,7 +3,7 @@
 lovey is my inference server running 2× RTX 3090s. This repo stores and documents its configuration,
 models and benchmarks, and holds everything needed to rebuild the current setup from bare metal.
 
-**Current state (2026-10-26):** Proxmox host → one NixOS VM with both GPUs passed through → Strata
+**Current state (2026-10-30):** Proxmox host → one NixOS VM with both GPUs passed through → Strata
 serving Qwen3.8-Flash-Next IQ3_S on an OpenAI/Anthropic-compatible API, used from
 [pi](https://pi.dev) on my workstation.
 
@@ -74,7 +74,17 @@ memory-channel fault, the 4-DIMM instability on the Z790, and the pi auto-compac
 
 ## Next up
 
-- Strata tuning: the three documented flags gave nothing ([results](benchmarks/standard/README.md)).
-  Next levers: huge pages for the expert arena, a higher power cap for prompt speed.
-- Try other quants.
-- Planned services as OCI LXCs on the host: SearXNG + degoog, Qdrant, Open WebUI, Tika, Whisper.
+Plan for review: [docs/plan-next.md](docs/plan-next.md) (Open WebUI and back-ends, a shared MCP tool
+layer, Zed / opencode / Pi Durable, a local subagent for Claude Code).
+
+- **Services** as LXCs on the host: Open WebUI, SearXNG (+ degoog), Tika, Qdrant, Whisper. Host RAM is the
+  limit: VM 200 pins 112 of 125 GiB, so shrink it to ~96 GB first (IQ3_S uses ~76 GB).
+- **Strata tuning left:** huge pages for the expert arena, a power cap above 275 W. The three documented
+  flags, the vCPU layout and 5600 MT/s RAM gave nothing ([results](benchmarks/README.md)).
+- **Quants:** settled on IQ3_S. UD-Q4_K_XL is usable but not worth −40% decode; Flash-Next Q6/Q8 don't fit
+  in RAM.
+- **Two models, one per GPU:** a small decision/router model on one 3090 and Qwen3.6-35B (or a 27B dense
+  model) on the other. Flash-Next would lose half its expert cache on one card, so benchmark the trade.
+- **Qwen3.6 on Strata, if revisited:** `--vision cpu` + 32K context frees ~3 GB for ~25 more experts per
+  layer; MTP drafts only at temperature 0; or llama.cpp with Q8_0 split across both cards, all in VRAM.
+  It ran slow with setup defaults and Q8_0 crashed once ([results](benchmarks/standard/README.md#qwen36-35b-a3b-q6--q8-2026-10-30)).

@@ -27,6 +27,7 @@ sanity checks unless noted. Model is Qwen3.8-Flash-Next unless it says Qwen3.6. 
 | 10-30 | [`d0ca7f08`](standard/2026-10-30-standard-rtx-3090-d0ca7f08) | UD-Q4_K_XL | 275 W | 5600 | 8 (0,2,…,14) | vCPU layout, P-cores only | 849 | 1,928 | 8.53 s | 67.5 | 73.5 | 72.3 |
 | 10-30 | [`6482c441`](standard/2026-10-31-standard-rtx-3090-6482c441) | Qwen3.6-35B UD-Q6_K_XL | 275 W | 5600 | 24 (0-23) | other model, one GPU | 807 | 834 | 19.62 s | 57.2 | 54.2 | 36.7 |
 | 10-30 | [`2b4a2a0b`](standard/2026-10-31-standard-rtx-3090-2b4a2a0b) | Qwen3.6-35B Q8_0 | 275 W | 5600 | 24 (0-23) | other model, one GPU; **11/12** (engine crash) | 691 | 715 | 22.86 s | 68.9 | 62.7 | 40.5 |
+| 10-30 | [`848332f9`](standard/2026-10-31-standard-rtx-3090-848332f9) | **IQ3_S** | 275 W | 5600 | 24 (0-23) | back to IQ3_S (active) | 1,752 | 3,022 | 5.44 s | 122.2 | 112.2 | 112.9 |
 
 **What's settled so far**
 
@@ -35,7 +36,7 @@ sanity checks unless noted. Model is Qwen3.8-Flash-Next unless it says Qwen3.6. 
 | Strata flags (`--adapt-async`, `--pipeline-windows 2`, `--prefill auto:32768`) | no gain; 32K prefill −22% prompt at 16K | 10-26 arms |
 | Power cap 250 → 275 W | +4.6% prompt at 16K, decode unchanged; **275 W kept** | 10-27 power cap |
 | IQ3_S vs UD-Q4_K_XL | UD-Q4_K_XL −37–51% prompt, −40% decode (fewer experts fit in VRAM) | 10-27 quant |
-| RAM 4800 → 5600 MT/s | +0.5% prompt (UD-Q4_K_XL) | 10-30 |
+| RAM 4800 → 5600 MT/s | +0.5% prompt (UD-Q4_K_XL); IQ3_S same as 10-27 within noise | 10-30 |
 | vCPU count / SMT (8–24 vCPUs) | no difference; GPU expert cache does the work; **24 kept** | 10-30 layout |
 | Flash-Next UD-Q6_K_XL / Q8_0 | not tested: need ~118 / ~136 GB RAM for the experts (guest has 109 GiB); yardstick only +1.5 pts over Q4 | Strata docs |
 | Qwen3.6-35B-A3B Q6 / Q8 | slower than Flash-Next Q4 at 16K (prompt −57–63%, decode ~−50%): one GPU, ~2/3 of experts on CPU, no drafts when sampling; **IQ3_S back as active** | 10-30 Qwen3.6 |

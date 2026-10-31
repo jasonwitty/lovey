@@ -17,7 +17,10 @@ CPU; MTP drafts only on greedy requests. Standard benchmark: prompt 807 / 834 (Q
 [benchmarks/standard](../benchmarks/standard/README.md#qwen36-35b-a3b-q6--q8-2026-10-30).
 
 **Now:** `strataConfig = "strata-iq3_s.json"` again (`nixos-rebuild switch`). The Qwen3.6 files stay in
-`/models/strata/models/qwen36-*` (~71 GB) for husky-bench if wanted.
+`/models/strata/models/qwen36-*` were deleted afterwards (models, packs, guest configs and logs; redacted
+configs stay in `strata/`). IQ3_S verified: standard benchmark `848332f9` 1,752 / 3,022 prompt, 112–122
+decode, 12/12, same as 10-27; pi from the workstation answers. Next steps drafted in
+[plan-next.md](plan-next.md).
 
 ## 2026-10-30: VM 200 at 24 vCPUs; core count and RAM speed don't limit Strata
 
