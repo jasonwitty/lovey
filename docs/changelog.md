@@ -2,6 +2,21 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-30 (night): host kernel oops and reboot at 5600 MT/s
+
+**Symptom:** Strata went away mid-generation at 20:15:07 (pi was writing an `edit` tool call); everything
+was back ~20:19. Not a Strata crash: the whole host rebooted.
+
+**Cause (likely):** a kernel oops on the host at 20:14 (pstore record, `/var/lib/systemd/pstore/1793416525`):
+`BUG: unable to handle page fault … RIP smaps_pte_range`, in a `ps` reading `/proc/*/smaps_rollup`, with a
+garbage page-table pointer (`PGD 0`). `panic_on_oops=1` and `panic=10` turned it into a reboot. A corrupt
+kernel pointer in ordinary code is the same signature as the 10-25 crashes at 5400/5200 MT/s. It came under
+full load (CPU 85°C, fans at 100%, both GPUs busy) about 28 h after the change to 5600 MT/s. One event, so
+not proven, but memory at 5600 is the prime suspect.
+
+**Next:** soak test at 5600 (`stab.sh`, memtest); if it fails, back to 4800 JEDEC (5600 only bought +0.5%
+prompt speed). Service build-out waits on this ([plan-next.md](plan-next.md)).
+
 ## 2026-10-30 (evening): Qwen3.6-35B Q6 / Q8 tested; back to IQ3_S
 
 **Why:** UD-Q4_K_XL was usable but no big quality jump in practice, so not worth −40% decode; asked what
