@@ -10,61 +10,47 @@ sandboxed shell, document reading and voice in their own LXCs, and page scraping
 ([docs/services.md](docs/services.md)).
 
 ```mermaid
-flowchart LR
-  subgraph clients["Clients (LAN)"]
-    direction TB
-    subgraph cosmic["cosmic (workstation)"]
-      cc["Claude Code<br/>local-worker subagent"]
-      pi["pi 1.4"]
-      zed["Zed"]
-    end
-    browsers["Browsers<br/>household, ~5 accounts"]
-  end
+%%{init: {"themeVariables": {"fontSize": "11px"}, "flowchart": {"nodeSpacing": 25, "rankSpacing": 35, "padding": 6}}}%%
+flowchart TB
+  cc["Claude Code<br/>local-worker"] -->|"pi -p"| pi["pi 1.4"]
+  zed["Zed"]
+  browsers["Browsers<br/>~5 accounts"]
 
-  subgraph lovey["lovey 192.168.1.53 · Proxmox VE 9.2 · i9-14900KS · 128 GB"]
-    direction TB
-    subgraph vm["VM 200 llm-nixos .67 · NixOS 26.05 · 96 GB"]
-      strata["Strata :8080<br/>Qwen3.8-Flash-Next IQ3_S<br/>1 slot (strata-slots 2 for two)"]
-      gpus["2× RTX 3090 (VFIO)<br/>275 W cap, gpu-unlock"]
-      gpulog["gpu-temp-push<br/>gpu-thermal-log"]
-      strata --- gpus
-    end
-    subgraph cts["Service LXCs"]
-      owui["CT 218 Open WebUI + Lovey<br/>.60:8080"]
-      dmcp["CT 212 degoog-mcp<br/>.62:4443 (MCP)"]
-      degoog["CT 211 degoog<br/>.61:4444"]
-      kokoro["CT 213 Kokoro TTS<br/>.63:8880"]
-      tika["CT 214 Tika<br/>.64:9998"]
-      sandbox["CT 215 sandbox<br/>.65:8000 (MCP shell, /notes)"]
-      egress["CT 216 egress<br/>.66:3128 squid"]
-      flare["CT 217 FlareSolverr<br/>.68:8191 headless Chromium"]
-    end
-    models[("/mnt/models<br/>NVMe XFS")]
-    hostsvc["lovey-fans<br/>lovey-thermal-log<br/>rasdaemon"]
+  subgraph lovey["lovey .53 · Proxmox VE 9.2 · i9-14900KS · 128 GB"]
+    owui["CT 218 Open WebUI<br/>+ Lovey · .60"]
+    strata["VM 200 llm-nixos .67<br/>Strata :8080 · 1 slot<br/>Qwen3.8-Flash-Next IQ3_S"]
+    gpus["2× RTX 3090<br/>VFIO, 275 W"]
+    dmcp["CT 212<br/>degoog-mcp · .62"]
+    sandbox["CT 215<br/>sandbox · .65"]
+    tika["CT 214<br/>Tika · .64"]
+    kokoro["CT 213<br/>Kokoro · .63"]
+    degoog["CT 211<br/>degoog · .61"]
+    flare["CT 217<br/>FlareSolverr · .68"]
+    egress["CT 216<br/>egress · .66"]
+    models[("/mnt/models<br/>NVMe")]
   end
 
   internet(("Internet"))
-  pkgs(("Debian, PyPI,<br/>npm, crates.io"))
+  pkgs(("Debian, PyPI,<br/>npm, crates"))
 
-  cc -->|"pi -p"| pi
-  pi -->|"API + key"| strata
-  zed -->|"API + key"| strata
-  pi -->|"search, scrape"| dmcp
-  zed -->|"search, scrape"| dmcp
+  pi --> strata
+  zed --> strata
+  pi --> dmcp
+  zed --> dmcp
   browsers --> owui
   owui -->|"chat"| strata
-  owui -->|"web tool"| dmcp
-  owui -->|"shell tool (admins)"| sandbox
-  owui -->|"documents"| tika
+  owui -->|"web"| dmcp
+  owui -->|"shell"| sandbox
+  owui -->|"docs"| tika
   owui -->|"voice"| kokoro
+  models -->|"virtiofs"| strata
+  strata --- gpus
   dmcp --> degoog
-  degoog -->|"9 engines"| internet
-  dmcp -->|"scrape pages"| flare
-  flare -->|"web pages"| internet
+  dmcp -->|"scrape"| flare
+  degoog --> internet
+  flare --> internet
   sandbox -->|"only way out"| egress
   egress -->|"allowlist"| pkgs
-  models -->|"virtiofs /models"| strata
-  gpulog -.->|"GPU temps"| hostsvc
 ```
 
 ## Hardware
