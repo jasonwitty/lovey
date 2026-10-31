@@ -52,7 +52,10 @@ new image, create a new CT from it, move the data volume (`pct move-volume <old>
   Open WebUI's built-in web search is off: it can't use degoog, which has no SearXNG-style API.
 - **Documents:** Tika for extraction; embeddings with the built-in `all-MiniLM-L6-v2` on CPU.
 - **Voice:** text to speech via Kokoro (`af_heart` voice; change under Admin → Settings → Audio), speech to
-  text with the built-in faster-whisper `base` on CPU.
+  text with the built-in faster-whisper `base` on CPU. The microphone only works over HTTPS (browsers block
+  it on plain `http://` LAN addresses); see README "Next up".
+  Kokoro idles at ~2 GB and reaches ~3.6 GB after long passages, so CT 213 has 6 GB. If read aloud stops,
+  `curl http://192.168.1.63:8880/health` timing out means it's stuck; `pct reboot 213` (~10 s).
 - **Background calls off** to keep Strata's single slot free: tag, follow-up and autocomplete generation.
   Title generation stays on (one short request per new chat).
 - Settings given by environment variables are only applied on first start; after that the Admin panel wins.
@@ -99,7 +102,9 @@ the model it may do anything in the box, keep notes in `/notes`, and that the ne
 
 **Isolation**
 - Unprivileged LXC (root inside is uid 100000 on the host), no host mounts except its own notes folder, no
-  access to the Proxmox API.
+  access to the Proxmox API. `nesting=1` is on (the plan said no nesting): Debian 13 boots degraded without
+  it, and it's Proxmox's default for unprivileged CTs. It lets the model run containers inside, still behind
+  the same firewall and proxy.
 - Proxmox firewall on CT 215 ([`215.fw`](../proxmox/etc/pve/firewall/215.fw)): in only to :8000 from the LAN
   and ssh from lovey; **out only to the egress proxy** (no DNS, no LAN, no internet).
 - CT 216 runs squid ([`sandbox/squid.conf`](../sandbox/squid.conf)): only the sandbox may use it, only

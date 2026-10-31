@@ -81,9 +81,9 @@ max(CPU curve, GPU curve) every 2 s.
 
 ## LXCs and firewall
 
-Seven service containers (CT 210–216, 192.168.1.60–.66): Open WebUI, degoog + degoog-mcp, Kokoro, Tika, the
-sandbox and its egress proxy. Details, gotchas and rollback: [services.md](services.md). The datacenter
-firewall is enabled only so the sandbox's and proxy's own rules apply; the host firewall is off
+Eight service containers (CT 210–217, 192.168.1.60–.66 and .68): Open WebUI, degoog + degoog-mcp, Kokoro,
+Tika, the sandbox and its egress proxy, FlareSolverr. Details, gotchas and rollback: [services.md](services.md).
+The datacenter firewall is enabled only so the sandbox's, proxy's and FlareSolverr's own rules apply; the host firewall is off
 ([`nodes/lovey/host.fw`](../proxmox/etc/pve/nodes/lovey/host.fw)) and nothing else is filtered.
 
 ## Thermal logging

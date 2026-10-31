@@ -6,7 +6,8 @@ models and benchmarks, and holds everything needed to rebuild the current setup 
 **Current state (2026-10-31):** Proxmox host → one NixOS VM with both GPUs passed through → Strata
 serving Qwen3.8-Flash-Next IQ3_S on an OpenAI/Anthropic-compatible API, used from
 [pi](https://pi.dev) and Zed on my workstation and from Open WebUI for the household, with web search, a
-sandboxed shell, document reading and voice in their own LXCs ([docs/services.md](docs/services.md)).
+sandboxed shell, document reading and voice in their own LXCs, and page scraping through a headless browser
+([docs/services.md](docs/services.md)).
 
 ```mermaid
 flowchart LR
@@ -158,12 +159,15 @@ memory-channel fault, the 4-DIMM instability on the Z790, and the pi auto-compac
 
 ## Next up
 
-Plan and status: [docs/plan-next.md](docs/plan-next.md). Done on 10-30: Phase 0 (96 GB, second-slot config),
-Phase 1 (services), the sandbox and web search (Phase 2), pi and Zed (Phase 3), and the `local-worker`
-subagent (Phase 4).
+Plan and status: [docs/plan-next.md](docs/plan-next.md). Done on 10-30/31: Phase 0 (96 GB, `strata-slots`
+toggle), Phase 1 (services), the sandbox, web search and browser scraping (Phase 2), pi and Zed (Phase 3),
+and the `local-worker` subagent (Phase 4).
 
 - **Watch the thermal logs** after the move to the rack and the 10-30 oops; retune fans if needed.
-- **Reserve .60–.66** in the router; public access later.
+- **Reserve .60–.66 and .68** in the router.
+- **HTTPS for Open WebUI:** browsers only allow the microphone on HTTPS (or localhost), so voice input needs
+  a hostname and certificate; do it with public access / DNS. Workaround on one Chrome:
+  `chrome://flags/#unsafely-treat-insecure-origin-as-secure` → `http://192.168.1.60:8080`.
 - **Tools still to add:** library docs lookup for coding, shared memory, read-only Proxmox/NixOS status.
 - **Strata tuning left:** huge pages for the expert arena, a power cap above 275 W.
 - **Two models, one per GPU:** a small decision/router model on one 3090 and Qwen3.6-35B (or a 27B dense
