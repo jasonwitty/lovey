@@ -10,7 +10,7 @@ data lives on a separate mount point. Configs (secrets redacted): [`proxmox/etc/
 | 210 | openwebui | http://192.168.1.60:8080 | `ghcr.io/open-webui/open-webui:main` (0.12.5) | 4 / 3 GB | mp0 16 GB `/app/backend/data` | chat UI, accounts, RAG, voice, tools |
 | 211 | degoog | http://192.168.1.61:4444 | `ghcr.io/degoog-org/degoog:latest` (1.1.1) | 2 / 768 MB | mp0 2 GB `/app/data` | search aggregator |
 | 212 | degoog-mcp | http://192.168.1.62:4443/mcp | `ghcr.io/degoog-org/mcp:latest` | 1 / 256 MB | mp0 1 GB `/data` (`mcp.yml`) | search + scrape as MCP tools |
-| 213 | kokoro | http://192.168.1.63:8880/v1 | `ghcr.io/remsky/kokoro-fastapi-cpu:latest` | 4 / 2.5 GB | none | text to speech (OpenAI-compatible) |
+| 213 | kokoro | http://192.168.1.63:8880/v1 | `ghcr.io/remsky/kokoro-fastapi-cpu:latest` | 4 / 6 GB | none | text to speech (OpenAI-compatible) |
 | 214 | tika | http://192.168.1.64:9998 | `apache/tika:latest-full` (4.2.0, with OCR) | 2 / 1.5 GB | none | text from PDFs / Office docs |
 | 215 | sandbox | http://192.168.1.65:8000/mcp | Debian 13 + [`sandbox/`](../sandbox) | 4 / 2 GB | bind mount `/var/lib/lovey/sandbox-notes` → `/notes` | a shell the model owns |
 | 216 | egress | 192.168.1.66:3128 | Debian 13 + squid | 1 / 256 MB | none | the sandbox's only way out |

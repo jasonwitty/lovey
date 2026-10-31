@@ -2,6 +2,14 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-31: Kokoro (read aloud) hung at its memory limit
+
+Symptom: Open WebUI's read aloud stopped working; Kokoro's `/health` timed out. Cause: CT 213 sat at its 2.5 GB
+limit with its 512 MB swap full, so it thrashed instead of being OOM-killed (no OOM event, nothing in the logs;
+seen in `/sys/fs/cgroup/lxc/213/memory.events`, `high` 1M+). Kokoro idles at ~2 GB and grows to ~3.6 GB of
+its own memory after long passages. Fix: `pct set 213 --memory 6144`, restarted. Verified: health 200, a short
+sentence in 0.6 s, five ~1,000-character passages in 22-43 s each, app memory flat at ~3.6 GB.
+
 ## 2026-10-30 (late night): `strata-slots` toggle
 
 Jason wants to try living with one slot, with a quick way to add a second when needed. The Strata unit now
