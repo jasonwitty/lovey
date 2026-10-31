@@ -30,7 +30,7 @@ flowchart LR
       strata --- gpus
     end
     subgraph cts["Service LXCs"]
-      owui["CT 210 Open WebUI<br/>.60:8080"]
+      owui["CT 218 Open WebUI + Lovey<br/>.60:8080"]
       dmcp["CT 212 degoog-mcp<br/>.62:4443 (MCP)"]
       degoog["CT 211 degoog<br/>.61:4444"]
       kokoro["CT 213 Kokoro TTS<br/>.63:8880"]
@@ -115,7 +115,7 @@ On **lovey** (`ssh root@192.168.1.53`):
 | `ras-mc-ctl --summary` | CPU/memory machine-check errors (should be none) |
 | `ls /var/lib/systemd/pstore/` | kernel crash records from earlier boots |
 | `journalctl -u lovey-fans -f` | the fan controller |
-| `pct list` | the service containers (210–217, see [services.md](docs/services.md)) |
+| `pct list` | the service containers (211–218, see [services.md](docs/services.md)) |
 | `pct stop 215 && pct restore 215 local:backup/<file> --force && pct start 215` | roll the sandbox back (`/notes` survives); backups: `pvesm list local --content backup` |
 
 On the **workstation** (this repo):

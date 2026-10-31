@@ -7,7 +7,8 @@ data lives on a separate mount point. Configs (secrets redacted): [`proxmox/etc/
 
 | CT | Name | IP / URL | Image | Cores / RAM | Data | What for |
 |---|---|---|---|---|---|---|
-| 210 | openwebui | http://192.168.1.60:8080 | `ghcr.io/open-webui/open-webui:main` (0.12.5) | 4 / 3 GB | mp0 16 GB `/app/backend/data` | chat UI, accounts, RAG, voice, tools |
+| 218 | openwebui | http://192.168.1.60:8080 | [`gt.wittyoneoff.com/jason/lovey-webui`](https://gt.wittyoneoff.com/jason/lovey-webui) (Open WebUI 0.12.5 + theme) | 4 / 3 GB | mp0 16 GB `/app/backend/data` | chat UI, accounts, RAG, voice, tools |
+| 210 | (old openwebui) | stopped | `ghcr.io/open-webui/open-webui:main` | | none (moved to 218) | rollback for the 10-31 swap; delete once happy |
 | 211 | degoog | http://192.168.1.61:4444 | `ghcr.io/degoog-org/degoog:latest` (1.1.1) | 2 / 768 MB | mp0 2 GB `/app/data` | search aggregator |
 | 212 | degoog-mcp | http://192.168.1.62:4443/mcp | `ghcr.io/degoog-org/mcp:latest` | 1 / 256 MB | mp0 1 GB `/data` (`mcp.yml`) | search + scrape as MCP tools |
 | 213 | kokoro | http://192.168.1.63:8880/v1 | `ghcr.io/remsky/kokoro-fastapi-cpu:latest` | 4 / 6 GB | none | text to speech (OpenAI-compatible) |
@@ -36,13 +37,12 @@ password). The sandbox token is in CT 215 `/etc/sandbox-mcp/token`.
 old one (`pct stop`, `pct set <id> --onboot 0`). Delete it only when sure. Updating an OCI service: pull the
 new image, create a new CT from it, move the data volume (`pct move-volume <old> mp0 --target-vmid <new>`).
 
-## Open WebUI (CT 210)
+## Open WebUI (CT 218)
 
 - **Model:** Strata, `OPENAI_API_BASE_URL=http://192.168.1.67:8080/v1` + the Strata key. Ollama off.
-  Two entries in the model list:
-  - **Qwen3.8 Flash Next (lovey)** (everyone): native tool calling, web search on, a system prompt with the
-    current date/time and the user's name.
-  - **Lovey + sandbox** (admins only): the same plus the sandbox shell.
+  Two entries in the model list, both with Lovey's persona and avatar:
+  - **Lovey** (everyone; id `qwen3.8-flash-next-iq3_s`): native tool calling, web search on.
+  - **Lovey + sandbox** (admins only; id `lovey-sandbox`): the same plus the sandbox shell.
 - **Accounts:** Open WebUI turned self sign-up off once the admin existed, so accounts are added by an admin
   (Admin panel → Users → +). Admin: "Jason" `jason@lovey.lan`, initial password `OWUI_ADMIN_PW` in
   `/root/service-secrets.env`; change the email and password in Settings → Account. Checked: a regular
@@ -59,6 +59,38 @@ new image, create a new CT from it, move the data volume (`pct move-volume <old>
 - **Background calls off** to keep Strata's single slot free: tag, follow-up and autocomplete generation.
   Title generation stays on (one short request per new chat).
 - Settings given by environment variables are only applied on first start; after that the Admin panel wins.
+
+### The look, and Lovey (since 10-31)
+
+The container runs [`jason/lovey-webui`](https://gt.wittyoneoff.com/jason/lovey-webui): the upstream image plus
+a Catppuccin theme (Frappé in dark mode, Latte in light) and **Lovey**, a chubby pink unicorn-cat drawn after
+the desktop wallpaper, as favicon, app icon, splash ("lovey is waking up…") and the models' animated avatar
+(she blinks; her sparkles twinkle). The presets' system prompt gives the model her personality: warm, curious,
+a little playful, answer first. All of it (art generator, CSS, presets, `apply-models.sh`) lives in that repo;
+the name shows as "lovey (Open WebUI)" (Open WebUI adds the suffix; its licence allows rebranding at ≤50 users).
+
+Build: Gitea Actions on push (`.gitea/workflows/build.yaml`, amd64, `provenance: false` for Proxmox's OCI pull),
+tagged `<openwebui version>-lovey.<run>` and `latest`. Needs, once: a runner the repo can use (the Orange Pi
+runners are registered to `socktop-webterm`/`homelab-k3s` only) and the repo secrets `REGISTRY_USERNAME`/
+`REGISTRY_PASSWORD`. The first image, `v0.12.5-lovey.0`, was built with podman on the workstation and pushed.
+
+**Updating** (new theme or new Open WebUI): push to lovey-webui, then on lovey:
+
+```sh
+pvesh create /nodes/lovey/storage/local/oci-registry-pull --reference gt.wittyoneoff.com/jason/lovey-webui:<tag>
+pct create <new> local:vztmpl/lovey-webui_<tag>.tar --hostname openwebui --cores 4 --memory 3072 --swap 1024 \
+  --rootfs nvme-thin:24 --net0 name=eth0,bridge=vmbr0,ip=192.168.1.60/24,gw=192.168.1.1,hwaddr=BC:24:11:CF:8E:49 \
+  --nameserver 1.1.1.1 --unprivileged 1 --onboot 1
+# copy every lxc.environment.runtime line from the old CT whose value differs (secret key, Strata URL/key,
+# TOOL_SERVER_CONNECTIONS, ...), keeping the new image's WEBUI_NAME; the image's own ENV has empty defaults
+pct stop <old>; pct set <old> --onboot 0
+pct move-volume <old> mp0 --target-vmid <new> --target-volume mp0
+pct start <new>
+```
+
+The 10-31 swap (210 → 218) was checked: existing logins kept working (same secret key), presets and chats
+there, and a chat through the UI used `sandbox_run`/`sandbox_read_file`. Rollback: stop 218, move mp0 back,
+start 210. Presets only (persona, suggestions): edit `models/*.json` there and run `apply-models.sh`.
 
 Verified 10-30: a chat with the sandbox preset read the date and CPU, installed ripgrep, wrote
 `/notes/first-note.md`, and answered "latest Proxmox VE" from a web search with citations (132 tok/s decode).

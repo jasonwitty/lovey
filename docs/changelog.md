@@ -2,6 +2,23 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-31: Open WebUI gets a face: Catppuccin theme and Lovey (CT 218)
+
+Jason asked for Catppuccin Frappé and for the unicorn-cat from his wallpaper to become lovey's personification.
+New repo [`jason/lovey-webui`](https://gt.wittyoneoff.com/jason/lovey-webui): the upstream Open WebUI v0.12.5
+image plus `custom.css` (Open WebUI paints from Tailwind's `--color-gray-*` scale, so remapping it re-themes
+everything: Frappé under `html.dark`, Latte otherwise, mauve accents), Lovey drawn as SVG by `make_art.py`
+(favicon, icons, splash, avatar), and the two presets renamed **Lovey** / **Lovey + sandbox** with a persona
+prompt and new suggestions. Open WebUI refuses SVG avatars, so the presets carry a PNG and the CSS swaps in the
+animated SVG. Built with podman and pushed as `gt.wittyoneoff.com/jason/lovey-webui:v0.12.5-lovey.0` (the
+Gitea workflow is in place but has no runner or registry secrets yet). Deployed as CT 218 with CT 210's
+settings and data volume; 210 stopped for rollback.
+
+Gotcha: copying env lines only for keys the new image lacked skipped `WEBUI_SECRET_KEY`, `OPENAI_API_BASE_URL`
+and `OPENAI_API_KEY`, because the image sets them to empty defaults. Fixed before starting by taking the old
+CT's value for every key whose value differed. Verified: old login token still valid, presets and chats intact,
+a UI chat used the sandbox tools and answered in character; screenshots of dark, light and splash checked.
+
 ## 2026-10-31: FlareSolverr scrape fixes (Amazon "not valid json", Newegg timeouts)
 
 Symptom: from Open WebUI, Amazon pages failed with "delegated fetcher did not return valid json" and Newegg

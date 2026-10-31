@@ -9,7 +9,7 @@ Drafted 2026-10-30, updated the same evening with Jason's answers (bottom). Orde
 | Memory speed | kept at 5600 (Jason's call: used for a day plus earlier benchmarks); thermal + MCE logging added instead of a soak |
 | VM 200 → 96 GB | done; standard benchmark unchanged |
 | Second Strata slot | `strata-iq3_s-par2.json` made and benchmarked ([strata/README.md](../strata/README.md)); stays off, `strata-slots 2` on the guest switches it on (10-31) |
-| Open WebUI, degoog (+MCP), Kokoro, Tika | running as OCI LXCs 210–214 |
+| Open WebUI, degoog (+MCP), Kokoro, Tika | running as OCI LXCs 211–214 and 218 (Open WebUI from the own `lovey-webui` image since 10-31: Catppuccin theme, Lovey) |
 | Search + fetch (Phase 2.1) | degoog-mcp `search`/`scrape`; scraping through FlareSolverr (CT 217, headless Chromium) since 10-31, so Amazon/Newegg/CamelCamelCamel work. Google engine: captcha, not installed |
 | Sandbox + egress proxy | running (CT 215/216), isolation tested, nightly backups; `nesting=1` (needed by Debian 13) |
 | pi, Zed | web search added to both; Zed has Strata as a provider |
