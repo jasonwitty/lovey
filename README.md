@@ -52,6 +52,36 @@ sandboxed shell, document reading and voice in their own LXCs ([docs/services.md
 Current numbers (standard benchmark, idle): prompt ~1,750 tok/s at 4K and ~2,900 tok/s at 16K, decode
 ~110–131 tok/s, model load ~2 min. See [benchmarks/standard](benchmarks/standard/README.md).
 
+## Handy commands
+
+On **llm-nixos** (`ssh jason@192.168.1.67`):
+
+| Command | What it does |
+|---|---|
+| `strata-slots` | how many requests Strata serves at once (1 by default) |
+| `strata-slots 2` / `strata-slots 1` | a second slot on or off; restarts Strata (~2 min). Two slots cost ~5–15% per request ([why](strata/README.md)) |
+| `journalctl -u strata -f` | Strata's log; `ready:` means it's serving |
+| `nvidia-smi` | GPU temps, power (275 W cap), VRAM |
+| `column -ts, /var/log/gpu-thermal/$(date +%F).csv \| tail` | the last few minutes of GPU temps, power, clocks, throttle reasons |
+
+On **lovey** (`ssh root@192.168.1.53`):
+
+| Command | What it does |
+|---|---|
+| `column -ts, /var/log/lovey-thermal/$(date +%F).csv \| tail` | CPU temp/watts, throttle events, board temps, fans, pumps (every 15 s) |
+| `ras-mc-ctl --summary` | CPU/memory machine-check errors (should be none) |
+| `ls /var/lib/systemd/pstore/` | kernel crash records from earlier boots |
+| `journalctl -u lovey-fans -f` | the fan controller |
+| `pct list` | the service containers (210–216, see [services.md](docs/services.md)) |
+| `pct stop 215 && pct restore 215 local:backup/<file> --force && pct start 215` | roll the sandbox back (`/notes` survives); backups: `pvesm list local --content backup` |
+
+On the **workstation** (this repo):
+
+| Command | What it does |
+|---|---|
+| `benchmarks/snapshot.sh [label]` | Strata's live counters, safe while it's in use (sends no prompts) |
+| `pi mcp list` | pi's MCP servers (web search) |
+
 ## Repo layout
 
 ```

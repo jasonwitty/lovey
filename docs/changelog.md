@@ -2,6 +2,14 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-30 (late night): `strata-slots` toggle
+
+Jason wants to try living with one slot, with a quick way to add a second when needed. The Strata unit now
+starts through a small wrapper that reads `/var/lib/strata/slots` (`2` → `strata-iq3_s-par2.json`, anything
+else → `strata-iq3_s.json`), and `strata-slots [1|2]` sets it and restarts Strata. Default stays 1.
+Verified: after `nixos-rebuild switch` and a restart, the log shows
+`config: strata-iq3_s.json` and Strata comes up ready. Commands collected in the README's "Handy commands".
+
 ## 2026-10-30 (late night): services, sandbox, clients, thermal logging
 
 Built the plan ([plan-next.md](plan-next.md), details in [services.md](services.md)). Memory stays at 5600

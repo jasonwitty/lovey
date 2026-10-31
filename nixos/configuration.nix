@@ -138,9 +138,19 @@
   systemd.tmpfiles.rules = [ "d /models/strata 0750 strata strata -" ];
 
   # The API server (setup's run-<model>.sh) with offline mode and no downloads. The API key and engine args live in
-  # the run config setup wrote; host 0.0.0.0, port 8080. strataConfig picks the active one (repo: strata/README.md).
-  systemd.services.strata = let strataConfig = "strata-iq3_s.json"; in {
-    description = "Strata inference server (${strataConfig})";
+  # the run config setup wrote; host 0.0.0.0, port 8080. strataConfig picks the active one (repo: strata/README.md);
+  # `strata-slots 2` swaps in strataConfig2 (a second request slot, ~5-15% slower per request) until `strata-slots 1`.
+  systemd.services.strata = let
+    strataConfig = "strata-iq3_s.json";
+    strataConfig2 = "strata-iq3_s-par2.json";
+    strataStart = pkgs.writeShellScript "strata-start" ''
+      cfg=${strataConfig}
+      [ "$(cat /var/lib/strata/slots 2>/dev/null)" = 2 ] && cfg=${strataConfig2}
+      echo "config: $cfg"
+      exec /var/lib/strata/Strata/.venv/bin/python /var/lib/strata/Strata/serve/server.py --engine strata --config /var/lib/strata/Strata/$cfg --port 8080 --offline
+    '';
+  in {
+    description = "Strata inference server";
     after = [ "network-online.target" "nvidia-persistenced.service" "nvidia-power-limit.service" ];
     wants = [ "network-online.target" ];
     requires = [ "nvidia-persistenced.service" ];
@@ -157,7 +167,7 @@
       User = "strata";
       Group = "strata";
       WorkingDirectory = "/var/lib/strata/Strata";
-      ExecStart = "/var/lib/strata/Strata/.venv/bin/python /var/lib/strata/Strata/serve/server.py --engine strata --config /var/lib/strata/Strata/${strataConfig} --port 8080 --offline";
+      ExecStart = strataStart;
       Restart = "on-failure";
       RestartSec = 10;
       LimitMEMLOCK = "infinity";  # the expert arena and KV are pinned host memory
@@ -179,6 +189,20 @@
   security.sudo.wheelNeedsPassword = false;  # key-only login; set a password with `passwd` for console use
 
   environment.systemPackages = with pkgs; [
+    # strata-slots [1|2]: show or set how many requests Strata serves at once (restarts it, ~2 min to ready)
+    (writeShellScriptBin "strata-slots" ''
+      f=/var/lib/strata/slots
+      cur=$(cat $f 2>/dev/null || echo 1)
+      case "''${1:-}" in
+        "") echo "slots: $cur"; exit 0 ;;
+        1|2) ;;
+        *) echo "usage: strata-slots [1|2]" >&2; exit 2 ;;
+      esac
+      [ "$1" = "$cur" ] && { echo "already $cur"; exit 0; }
+      echo "$1" | sudo tee $f > /dev/null
+      sudo systemctl restart strata
+      echo "slots: $1; Strata restarting (ready in ~2 min: journalctl -u strata -f)"
+    '')
     git vim htop btop nvtopPackages.nvidia pciutils tmux uv python3 wget curl
     cudaPackages.cuda_nvcc  # nvcc for building custom kernels; runtime libs come from the wheels
   ];

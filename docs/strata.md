@@ -44,7 +44,9 @@ with MTP, `--expert-cache auto`, `--prefill auto`, `--ple-io ram`, `--vision`, `
 
 The service is `systemd.services.strata` in [`nixos/configuration.nix`](../nixos/configuration.nix):
 `serve/server.py --engine strata --config strata-iq3_s.json --port 8080 --offline`,
-`STRATA_NO_ACQUIRE=1`, `LimitMEMLOCK=infinity`, plus the sandboxing above.
+`STRATA_NO_ACQUIRE=1`, `LimitMEMLOCK=infinity`, plus the sandboxing above. It starts through a small wrapper
+that picks `strata-iq3_s-par2.json` instead when `/var/lib/strata/slots` says `2`; set it with
+`strata-slots 1|2` (restarts Strata).
 
 ## Gotchas
 
