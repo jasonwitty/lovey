@@ -45,7 +45,8 @@ Files: `etc/fstab`, `etc/pve/storage.cfg`, `etc/pve/mapping/directory.cfg`.
   Core count barely matters for Strata: 8 to 24 vCPUs benchmark the same
   ([results](../benchmarks/standard/README.md#vcpu-layout-2026-10-30)). Changing `cores` needs a full stop and start;
   wait ~30 s between `qm shutdown 200` and `qm start 200`, or vfio reports `/dev/vfio/20` busy.
-- 112 GB RAM, balloon 0. Passthrough pins all guest RAM, so leave ~10 GB for the host and LXCs
+- 96 GB RAM (was 112 until 2026-10-30), balloon 0. Passthrough pins all guest RAM; 96 GB leaves ~25 GB for
+  the host and the LXCs. IQ3_S uses ~57 GB plus page cache in the guest; benchmark unchanged at 96 GB.
 - `hostpci0: 01:00`, `hostpci1: 02:00` (both `pcie=1`)
 - 100 GB disk on `nvme-thin`, virtiofs `models`, qemu guest agent
 
@@ -78,10 +79,24 @@ max(CPU curve, GPU curve) every 2 s.
 - The `nct6775` driver loads from `etc/modules-load.d/nct6775.conf`. Logs: `journalctl -u lovey-fans`
   (one line a minute).
 
+## LXCs and firewall
+
+Seven service containers (CT 210–216, 192.168.1.60–.66): Open WebUI, degoog + degoog-mcp, Kokoro, Tika, the
+sandbox and its egress proxy. Details, gotchas and rollback: [services.md](services.md). The datacenter
+firewall is enabled only so the sandbox's and proxy's own rules apply; the host firewall is off
+([`nodes/lovey/host.fw`](../proxmox/etc/pve/nodes/lovey/host.fw)) and nothing else is filtered.
+
+## Thermal logging
+
+`lovey-thermal-log.service` writes a CSV row every 15 s to `/var/log/lovey-thermal/<date>.csv` (CPU temps,
+package watts, throttle events, board/chipset/NVMe temps, fans, pumps, load), kept 30 days; the guest logs
+its GPUs the same way. `rasdaemon` records machine-check events. Started after the 10-30 oops and the move
+from the bench to the rack. See [services.md](services.md#thermal-logging-after-the-move-to-the-rack).
+
 ## Crash capture
 
 Left on from the Z690 debugging, harmless: `etc/sysctl.d/90-crash-capture.conf` (lockup → panic →
-reboot after 10 s, dump to EFI pstore) and `etc/systemd/journald.conf.d/90-sync.conf` (`SyncIntervalSec=15s`).
+reboot after 10 s, dump to EFI pstore; `kernel.panic_on_oops=1`, so an oops reboots too) and `etc/systemd/journald.conf.d/90-sync.conf` (`SyncIntervalSec=15s`).
 
 ## Rebuild
 

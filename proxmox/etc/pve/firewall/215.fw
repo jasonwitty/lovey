@@ -1,0 +1,11 @@
+[OPTIONS]
+# Sandbox: in only to the MCP port and ssh from the LAN; out only to the egress proxy.
+enable: 1
+policy_in: DROP
+policy_out: DROP
+log_level_out: info
+
+[RULES]
+IN ACCEPT -source 192.168.1.0/24 -p tcp -dport 8000 # MCP
+IN ACCEPT -source 192.168.1.53 -p tcp -dport 22 # ssh from lovey only
+OUT ACCEPT -dest 192.168.1.66 -p tcp -dport 3128 # egress proxy

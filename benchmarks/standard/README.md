@@ -161,6 +161,32 @@ Back on [`strata-iq3_s.json`](../../strata/strata-iq3_s.json) after the Qwen3.6 
 within noise: the faster RAM and the new vCPU layout change nothing for IQ3_S either. pi from the
 workstation answers (`pi -p`: "lovey OK, qwen3.8-flash-next-iq3_s").
 
+## VM 200 at 96 GB (2026-10-30)
+
+After `qm set 200 --memory 98304` (was 112 GB), fresh VM boot, IQ3_S. `d1e7da0c`: prompt 1,747 / 3,009 tok/s,
+TTFT 16K 5.46 s, decode 123.9 / 108.0 / 108.0, 12/12. Same as `848332f9` at 112 GB within noise; the guest
+had 36 GB available during the run.
+
+## Second slot: `"parallel": 2` (2026-10-30)
+
+For rare overlap (a coding task running while someone asks a question), not as the default. Both runs add
+Strata's optional concurrency stage (`--optional-concurrency`: four short requests released together, 3
+rounds). Fresh load each, 96 GB, 275 W.
+
+| | 1 slot `c50d3b1f` | 2 slots `1bce6145` | Change |
+|---|---:|---:|---:|
+| Prompt 4K / 16K (tok/s) | 1,785 / 3,062 | 1,613 / 2,893 | −10% / −6% |
+| TTFT 16K | 5.37 s | 5.69 s | +6% |
+| Decode short / 4K / 16K | 125.0 / 114.2 / 109.7 | 101.7 / 103.0 / 105.3 | −19% / −10% / −4% |
+| 4 at once: first token, median (max) | 6.4 s (14.1 s) | 3.6 s (13.2 s) | waits less |
+| 4 at once: decode per stream | 122.6 | 57.6 | half |
+| 4 at once: round time | 15.5–17.7 s | 16.2–22.1 s | no gain |
+
+A second slot costs speed on every request and adds no throughput; what it buys is that a second request
+starts at once instead of waiting for the first to finish (which matters more for a long coding turn than
+for these short bursts). Kept as an on-demand config: switch `strataConfig` to
+`strata-iq3_s-par2.json` when it's needed. 12/12 sanity checks in both.
+
 ## Not tried yet
 
 - Huge pages for the expert arena: the engine logs `MAP_HUGETLB unavailable (needed 23983 2 MiB pages,

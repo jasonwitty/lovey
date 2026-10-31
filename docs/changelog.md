@@ -2,6 +2,33 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-30 (late night): services, sandbox, clients, thermal logging
+
+Built the plan ([plan-next.md](plan-next.md), details in [services.md](services.md)). Memory stays at 5600
+MT/s (Jason's call); the server also moved from the bench to the rack, so logging comes first:
+
+- **Thermal logging:** `lovey-thermal-log` on the host (CPU temps, package watts, throttle events, board and
+  NVMe temps, fans, pumps; CSV every 15 s), `gpu-thermal-log` in the guest (temps, power, clocks, throttle
+  reasons), and `rasdaemon` for machine checks. The host showed 154 package-throttle events in its first
+  ~10 min after the reboot, at idle; the logs will show whether that keeps happening.
+- **VM 200 112 → 96 GB:** standard benchmark unchanged (`d1e7da0c`); the host now has ~25 GB for LXCs.
+- **Second Strata slot:** `strata-iq3_s-par2.json` (`"parallel": 2`). Single requests −6–19%; four at once,
+  median first token 6.4 → 3.6 s at half speed per stream. Kept as an on-demand config, not the default
+  ([results](../benchmarks/standard/README.md#second-slot-parallel-2-2026-10-30)).
+- **LXCs 210–216:** Open WebUI 0.12.5, degoog + degoog-mcp (9 engines from the official store), Kokoro TTS,
+  Tika, the sandbox and its squid egress proxy. Gotchas recorded in services.md: `umask 077` breaks OCI
+  extraction; add mount points after `pct create`; Debian 13 CTs need nesting.
+- **Sandbox:** MCP shell (`run`/`read_file`/`write_file`, bearer token, `mcp<2` because SDK 2.x renamed
+  FastMCP). Out only through the proxy to Debian/PyPI/npm/crates; verified HF, GitHub, POST, DNS, LAN,
+  Strata and the Proxmox UI blocked. `/notes` is a host bind mount; rollback by nightly vzdump.
+- **Open WebUI:** Strata model with native tools, web search for everyone, a "Lovey + sandbox" preset for
+  admins; tags/follow-ups/autocomplete off to spare the single slot. End-to-end chat used the sandbox
+  (ripgrep install, a note in `/notes`) and cited a web search. Self sign-up turned itself off once the
+  admin existed; admins add accounts.
+- **Clients:** pi gets the `web` MCP server (`pi/mcp.json`); Zed gets Strata as a provider plus `web`
+  (`zed/settings.json`); Claude Code gets the `local-worker` subagent (pi in print mode, read-only tools by
+  default). Gotcha: `pi -p` waits on stdin when run from a script; use `< /dev/null`.
+
 ## 2026-10-30 (night): host kernel oops and reboot at 5600 MT/s
 
 **Symptom:** Strata went away mid-generation at 20:15:07 (pi was writing an `edit` tool call); everything

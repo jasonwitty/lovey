@@ -70,6 +70,29 @@
     '';
     serviceConfig.Restart = "always";
   };
+  # GPU temps, power, clocks and throttle reasons every 15 s, one CSV per day, kept 30 days
+  # (the host's half is lovey-thermal-log; together they explain heat after the move to the rack)
+  systemd.services.gpu-thermal-log = {
+    description = "GPU thermal/power/throttle CSV log (/var/log/gpu-thermal)";
+    after = [ "nvidia-persistenced.service" ];
+    requires = [ "nvidia-persistenced.service" ];
+    wantedBy = [ "multi-user.target" ];
+    path = [ config.hardware.nvidia.package.bin pkgs.coreutils pkgs.findutils pkgs.gnused ];
+    script = ''
+      q=timestamp,index,temperature.gpu,power.draw,power.limit,clocks.sm,clocks.mem,utilization.gpu,memory.used,clocks_event_reasons.active,clocks_event_reasons.hw_thermal_slowdown,clocks_event_reasons.sw_thermal_slowdown,clocks_event_reasons.hw_power_brake_slowdown
+      mkdir -p /var/log/gpu-thermal
+      while true; do
+        f=/var/log/gpu-thermal/$(date +%F).csv
+        if [ ! -e "$f" ]; then
+          echo "$q" > "$f"
+          find /var/log/gpu-thermal -name '*.csv' -mtime +30 -delete
+        fi
+        nvidia-smi --query-gpu=$q --format=csv,noheader,nounits | sed 's/, /,/g' >> "$f"
+        sleep 15
+      done
+    '';
+    serviceConfig.Restart = "always";
+  };
   hardware.nvidia-container-toolkit.enable = true;  # GPUs inside podman containers (--device nvidia.com/gpu=all)
   virtualisation.podman.enable = true;
 

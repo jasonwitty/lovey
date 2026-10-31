@@ -1,0 +1,3 @@
+[OPTIONS]
+# Host firewall off: the datacenter firewall is on only so per-guest rules (sandbox 215, egress 216) apply.
+enable: 0

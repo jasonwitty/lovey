@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "web": {
+      "url": "http://192.168.1.62:4443/mcp",
+      "headers": {
+        "Authorization": "Bearer <DEGOOG_MCP_TOKEN: lovey /root/service-secrets.env>"
+      },
+      "exposure": "deferred",
+      "description": "Web search (degoog on lovey) and page scraping for current information",
+      "toolExposure": {
+        "search": "direct",
+        "scrape": "direct",
+        "retry_engine": "hidden",
+        "command": "hidden",
+        "health": "hidden"
+      }
+    }
+  }
+}

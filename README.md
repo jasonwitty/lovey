@@ -5,17 +5,23 @@ models and benchmarks, and holds everything needed to rebuild the current setup 
 
 **Current state (2026-10-30):** Proxmox host → one NixOS VM with both GPUs passed through → Strata
 serving Qwen3.8-Flash-Next IQ3_S on an OpenAI/Anthropic-compatible API, used from
-[pi](https://pi.dev) on my workstation.
+[pi](https://pi.dev) and Zed on my workstation and from Open WebUI for the household, with web search, a
+sandboxed shell, document reading and voice in their own LXCs ([docs/services.md](docs/services.md)).
 
 ```
- cosmic (workstation)                lovey  192.168.1.53  (Proxmox VE 9.2)
- ┌──────────────────┐     LAN       ┌──────────────────────────────────────────────────────┐
- │ pi coding agent  │──────────────▶│ VM 200 llm-nixos  192.168.1.67  (NixOS 26.05)          │
- │ ~/.pi/agent      │  :8080 + key  │   strata.service ── Qwen3.8-Flash-Next IQ3_S          │
- └──────────────────┘               │   2× RTX 3090 (VFIO), gpu-unlock, 275 W cap           │
-                                    │   /models  ◀── virtiofs ── /mnt/models (NVMe XFS)      │
-                                    │   gpu-temp-push ──UDP :7777──▶ lovey-fans.service      │
-                                    └──────────────────────────────────────────────────────┘
+ cosmic (workstation)              lovey  192.168.1.53  (Proxmox VE 9.2)
+ ┌──────────────────┐   LAN       ┌────────────────────────────────────────────────────────┐
+ │ pi, Zed          │────────────▶│ VM 200 llm-nixos  192.168.1.67  (NixOS 26.05, 96 GB)     │
+ │ Claude Code      │ :8080 + key │   strata.service ── Qwen3.8-Flash-Next IQ3_S            │
+ │  (local-worker)  │             │   2× RTX 3090 (VFIO), gpu-unlock, 275 W cap             │
+ └──────────────────┘             │   /models ◀── virtiofs ── /mnt/models (NVMe XFS)         │
+ browsers ──▶ :8080 ┐             ├────────────────────────────────────────────────────────┤
+                    └────────────▶│ CT 210 Open WebUI .60 ──▶ Strata, Tika .64, Kokoro .63   │
+                                  │ CT 211 degoog .61 ◀── CT 212 degoog-mcp .62 (MCP)       │
+                                  │ CT 215 sandbox .65 (MCP shell) ──▶ CT 216 egress .66 ──▶ │
+                                  │                         package mirrors only           │
+                                  │ lovey-fans, lovey-thermal-log, rasdaemon                │
+                                  └────────────────────────────────────────────────────────┘
 ```
 
 ## Hardware
@@ -39,7 +45,8 @@ serving Qwen3.8-Flash-Next IQ3_S on an OpenAI/Anthropic-compatible API, used fro
 | VM 200 | `llm-nixos`: NixOS 26.05, kernel 6.18, NVIDIA open 595.71, CUDA 13.2 | [docs/nixos-guest.md](docs/nixos-guest.md) |
 | GPU tuning | 275 W power cap + [gpu-unlock](https://github.com/Zagitta/gpu-unlock) (full-rate FP16/BF16) | [docs/nixos-guest.md](docs/nixos-guest.md#gpu-tuning) |
 | Inference | [Strata](https://github.com/Niko1221/Strata) @ `4b9e05a2`, Qwen3.8-Flash-Next IQ3_S | [docs/strata.md](docs/strata.md) |
-| Client | pi coding agent 1.4.0 | [docs/pi-client.md](docs/pi-client.md) |
+| Clients | pi coding agent 1.4.0, Zed 1.26, Claude Code `local-worker` subagent | [docs/pi-client.md](docs/pi-client.md), [docs/services.md](docs/services.md#clients) |
+| Services | Open WebUI, degoog (+MCP), Kokoro TTS, Tika, sandbox + egress proxy: OCI/Debian LXCs | [docs/services.md](docs/services.md) |
 | Fans | `lovey-fans.py` on the host, fed GPU temps by the guest | [docs/proxmox-host.md](docs/proxmox-host.md#fan-control) |
 
 Current numbers (standard benchmark, idle): prompt ~1,750 tok/s at 4K and ~2,900 tok/s at 16K, decode
@@ -51,7 +58,10 @@ Current numbers (standard benchmark, idle): prompt ~1,750 tok/s at 4K and ~2,900
 nixos/        /etc/nixos on llm-nixos (configuration.nix, gpu-unlock.nix, hardware-configuration.nix)
 proxmox/      files from lovey, at their real paths (etc/..., usr/local/bin/..., root/...)
 strata/       one engine config per model/quant (API key removed); README.md says which is active
-pi/           ~/.pi/agent/models.json, settings.json and extensions/ for the client (API key removed)
+pi/           ~/.pi/agent/models.json, settings.json, mcp.json and extensions/ for the client (keys removed)
+zed/          ~/.config/zed/settings.json (Strata provider, web MCP; token removed)
+sandbox/      the sandbox's MCP server and the egress proxy's squid.conf
+claude/       Claude Code subagent definitions (~/.claude/agents/)
 docs/         per-layer notes, rebuild steps and the change log
 benchmarks/   live metric snapshots (passive) and later benchmark runs
 ```
@@ -65,7 +75,8 @@ benchmarks/   live metric snapshots (passive) and later benchmark runs
 2. Proxmox host: repos, NVMe layout, VFIO, Gluster, fans. [proxmox-host.md](docs/proxmox-host.md#rebuild)
 3. VM 200 from `proxmox/etc/pve/qemu-server/200.conf`, then NixOS from `nixos/`. [nixos-guest.md](docs/nixos-guest.md#rebuild)
 4. Strata source build + model download. [strata.md](docs/strata.md#rebuild)
-5. pi on the workstation. [pi-client.md](docs/pi-client.md)
+5. pi and Zed on the workstation. [pi-client.md](docs/pi-client.md)
+6. Service LXCs. [services.md](docs/services.md)
 
 ## History
 
@@ -74,17 +85,17 @@ memory-channel fault, the 4-DIMM instability on the Z790, and the pi auto-compac
 
 ## Next up
 
-Plan for review: [docs/plan-next.md](docs/plan-next.md) (Open WebUI and back-ends, a shared MCP tool
-layer, Zed / opencode / Pi Durable, a local subagent for Claude Code).
+Plan and status: [docs/plan-next.md](docs/plan-next.md). Done on 10-30: Phase 0 (96 GB, second-slot config),
+Phase 1 (services), the sandbox and web search (Phase 2), pi and Zed (Phase 3), and the `local-worker`
+subagent (Phase 4).
 
-- **Services** as LXCs on the host: Open WebUI, SearXNG (+ degoog), Tika, Qdrant, Whisper. Host RAM is the
-  limit: VM 200 pins 112 of 125 GiB, so shrink it to ~96 GB first (IQ3_S uses ~76 GB).
-- **Strata tuning left:** huge pages for the expert arena, a power cap above 275 W. The three documented
-  flags, the vCPU layout and 5600 MT/s RAM gave nothing ([results](benchmarks/README.md)).
-- **Quants:** settled on IQ3_S. UD-Q4_K_XL is usable but not worth −40% decode; Flash-Next Q6/Q8 don't fit
-  in RAM.
+- **Watch the thermal logs** after the move to the rack and the 10-30 oops; retune fans if needed.
+- **Reserve .60–.66** in the router; public access later.
+- **Tools still to add:** library docs lookup for coding, shared memory, read-only Proxmox/NixOS status.
+- **Strata tuning left:** huge pages for the expert arena, a power cap above 275 W.
 - **Two models, one per GPU:** a small decision/router model on one 3090 and Qwen3.6-35B (or a 27B dense
   model) on the other. Flash-Next would lose half its expert cache on one card, so benchmark the trade.
 - **Qwen3.6 on Strata, if revisited:** `--vision cpu` + 32K context frees ~3 GB for ~25 more experts per
-  layer; MTP drafts only at temperature 0; or llama.cpp with Q8_0 split across both cards, all in VRAM.
-  It ran slow with setup defaults and Q8_0 crashed once ([results](benchmarks/standard/README.md#qwen36-35b-a3b-q6--q8-2026-10-30)).
+  layer; MTP drafts only at temperature 0; or llama.cpp with Q8_0 split across both cards, all in VRAM
+  ([results](benchmarks/standard/README.md#qwen36-35b-a3b-q6--q8-2026-10-30)).
+- **Pi Durable:** evaluate over the coming months.

@@ -2,6 +2,19 @@
 
 Drafted 2026-10-30, updated the same evening with Jason's answers (bottom). Order is the build order.
 
+**Status (2026-10-30, night):** built and verified as described in [services.md](services.md):
+
+| Item | Status |
+|---|---|
+| Memory speed | kept at 5600 (Jason's call: used for a day plus earlier benchmarks); thermal + MCE logging added instead of a soak |
+| VM 200 → 96 GB | done; standard benchmark unchanged |
+| Second Strata slot | `strata-iq3_s-par2.json` made and benchmarked; see [strata/README.md](../strata/README.md) |
+| Open WebUI, degoog (+MCP), Kokoro, Tika | running as OCI LXCs 210–214 |
+| Sandbox + egress proxy | running (CT 215/216), isolation tested, nightly backups |
+| pi, Zed | web search added to both; Zed has Strata as a provider |
+| local-worker subagent | in `~/.claude/agents/` |
+| Library docs, shared memory, status tools, Piper/Home Assistant | not yet |
+
 ## Constraints that shape everything
 
 - **Host RAM is the tight resource.** VM 200 pins all its RAM (passthrough). At 112 GB it leaves ~9 GB for

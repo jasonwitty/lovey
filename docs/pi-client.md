@@ -17,6 +17,14 @@
     `{ enable_thinking: {$var: thinking.enabled}, reasoning_effort: {$var: thinking.effort, omitWhenOff: true} }`.
     **Without this, pi's thinking level never reaches Strata** and every request thinks at full effort.
 
+## mcp.json (web search)
+
+[`pi/mcp.json`](../pi/mcp.json) adds degoog-mcp on lovey as the `web` server ([services.md](services.md)):
+`search` and `scrape` are declared to the model directly, `bundle_search` and `discover` load through tool
+search, the admin tools are hidden. The bearer token is redacted here; it's `DEGOOG_MCP_TOKEN` in
+`lovey:/root/service-secrets.env`. `pi mcp list` checks it. Gotcha: `pi -p` reads stdin, so from scripts run
+it with `< /dev/null` or it waits forever.
+
 ## settings.json
 
 [`pi/settings.json`](../pi/settings.json): default provider/model, thinking `medium`, and

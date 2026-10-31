@@ -1,0 +1,56 @@
+// Zed settings
+//
+// For information on how to configure Zed, see the Zed
+// documentation: https://zed.dev/docs/configuring-zed
+//
+// To see all of Zed's default settings without changing your
+// custom settings, run `zed: open default settings` from the
+// command palette (cmd-shift-p / ctrl-shift-p)
+{
+  "cli_default_open_behavior": "existing_window",
+  "agent_servers": {
+    "claude-acp": {
+      "default_config_options": {
+        "mode": "auto"
+      },
+      "type": "registry"
+    }
+  },
+  // Local model on lovey (Strata). Key: STRATA_API_KEY from ~/.config/environment.d/strata.conf,
+  // or paste it once under agent: open settings > LLM Providers > strata (stored in the keychain).
+  "language_models": {
+    "openai_compatible": {
+      "strata": {
+        "api_url": "http://192.168.1.67:8080/v1",
+        "available_models": [
+          {
+            "name": "qwen3.8-flash-next-iq3_s",
+            "display_name": "Qwen3.8 Flash Next (lovey)",
+            "max_tokens": 131072,
+            "max_output_tokens": 32768,
+            "capabilities": {
+              "tools": true,
+              "images": true,
+              "parallel_tool_calls": true,
+              "prompt_cache_key": false,
+            },
+          },
+        ],
+      },
+    },
+  },
+  // Shared tools on lovey (see lovey repo docs/services.md). Token: DEGOOG_MCP_TOKEN in lovey:/root/service-secrets.env
+  "context_servers": {
+    "web": {
+      "url": "http://192.168.1.62:4443/mcp",
+      "headers": { "Authorization": "Bearer <DEGOOG_MCP_TOKEN>" },
+    },
+  },
+  "ui_font_size": 16,
+  "buffer_font_size": 15,
+  "theme": {
+    "mode": "system",
+    "light": "One Light",
+    "dark": "Catppuccin Frappé",
+  },
+}

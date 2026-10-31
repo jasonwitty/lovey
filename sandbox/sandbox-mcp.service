@@ -1,0 +1,13 @@
+[Unit]
+Description=Sandbox MCP server (shell for the model), :8000/mcp
+After=network-online.target
+
+[Service]
+ExecStart=/opt/sandbox-mcp/bin/python3 /usr/local/bin/sandbox-mcp.py
+EnvironmentFile=/etc/environment
+WorkingDirectory=/root
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

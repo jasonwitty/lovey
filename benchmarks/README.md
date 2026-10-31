@@ -27,7 +27,10 @@ sanity checks unless noted. Model is Qwen3.8-Flash-Next unless it says Qwen3.6. 
 | 10-30 | [`d0ca7f08`](standard/2026-10-30-standard-rtx-3090-d0ca7f08) | UD-Q4_K_XL | 275 W | 5600 | 8 (0,2,…,14) | vCPU layout, P-cores only | 849 | 1,928 | 8.53 s | 67.5 | 73.5 | 72.3 |
 | 10-30 | [`6482c441`](standard/2026-10-31-standard-rtx-3090-6482c441) | Qwen3.6-35B UD-Q6_K_XL | 275 W | 5600 | 24 (0-23) | other model, one GPU | 807 | 834 | 19.62 s | 57.2 | 54.2 | 36.7 |
 | 10-30 | [`2b4a2a0b`](standard/2026-10-31-standard-rtx-3090-2b4a2a0b) | Qwen3.6-35B Q8_0 | 275 W | 5600 | 24 (0-23) | other model, one GPU; **11/12** (engine crash) | 691 | 715 | 22.86 s | 68.9 | 62.7 | 40.5 |
-| 10-30 | [`848332f9`](standard/2026-10-31-standard-rtx-3090-848332f9) | **IQ3_S** | 275 W | 5600 | 24 (0-23) | back to IQ3_S (active) | 1,752 | 3,022 | 5.44 s | 122.2 | 112.2 | 112.9 |
+| 10-30 | [`848332f9`](standard/2026-10-31-standard-rtx-3090-848332f9) | IQ3_S | 275 W | 5600 | 24 (0-23) | back to IQ3_S | 1,752 | 3,022 | 5.44 s | 122.2 | 112.2 | 112.9 |
+| 10-30 | [`d1e7da0c`](standard/2026-10-31-standard-rtx-3090-d1e7da0c) | **IQ3_S** | 275 W | 5600 | 24 (0-23) | VM 200 RAM 112 → 96 GB (kept) | 1,747 | 3,009 | 5.46 s | 123.9 | 108.0 | 108.0 |
+| 10-30 | [`c50d3b1f`](standard/2026-10-31-standard-rtx-3090-c50d3b1f) | **IQ3_S** | 275 W | 5600 | 24 (0-23) | 1 slot, + 4-at-once stage | 1,785 | 3,062 | 5.37 s | 125.0 | 114.2 | 109.7 |
+| 10-30 | [`1bce6145`](standard/2026-10-31-standard-rtx-3090-1bce6145) | IQ3_S, `"parallel": 2` | 275 W | 5600 | 24 (0-23) | 2 slots, + 4-at-once stage | 1,613 | 2,893 | 5.69 s | 101.7 | 103.0 | 105.3 |
 
 **What's settled so far**
 
@@ -39,6 +42,8 @@ sanity checks unless noted. Model is Qwen3.8-Flash-Next unless it says Qwen3.6. 
 | RAM 4800 → 5600 MT/s | +0.5% prompt (UD-Q4_K_XL); IQ3_S same as 10-27 within noise | 10-30 |
 | vCPU count / SMT (8–24 vCPUs) | no difference; GPU expert cache does the work; **24 kept** | 10-30 layout |
 | Flash-Next UD-Q6_K_XL / Q8_0 | not tested: need ~118 / ~136 GB RAM for the experts (guest has 109 GiB); yardstick only +1.5 pts over Q4 | Strata docs |
+| Second slot (`"parallel": 2`) | single requests −6–10% prompt, −4–19% decode; 4 at once: median first token 6.4 → 3.6 s but each stream half speed, same round time. **On-demand config only** (`strata-iq3_s-par2.json`) | 10-30 parallel |
+| VM 200 RAM 112 → 96 GB | no change; **96 GB kept** (frees ~16 GB for LXCs) | 10-30 96 GB |
 | Qwen3.6-35B-A3B Q6 / Q8 | slower than Flash-Next Q4 at 16K (prompt −57–63%, decode ~−50%): one GPU, ~2/3 of experts on CPU, no drafts when sampling; **IQ3_S back as active** | 10-30 Qwen3.6 |
 
 Quality runs ([husky-bench](../husky-bench/PLAN.md), judged by eye, no score): IQ3_S at 275 W medium and

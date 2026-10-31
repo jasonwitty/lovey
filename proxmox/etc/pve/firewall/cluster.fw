@@ -1,0 +1,6 @@
+[OPTIONS]
+# On only so per-guest firewalls work; host firewall is off in nodes/lovey/host.fw,
+# and guests without their own enabled .fw file are unfiltered.
+enable: 1
+policy_in: ACCEPT
+policy_out: ACCEPT

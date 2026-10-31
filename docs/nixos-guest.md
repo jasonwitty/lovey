@@ -53,6 +53,12 @@ than the GEMM numbers above suggest, because much of each request isn't matmul-b
 4-minute dual-GPU BF16 burn at 250 W: GPU0 34→45°C, GPU1 44→55°C (still creeping), fans ~36%.
 GPU1 runs ~10°C warmer than GPU0 (loop order or block contact). Plenty of headroom.
 
+## Thermal log
+
+`gpu-thermal-log.service` appends one CSV row per GPU every 15 s to `/var/log/gpu-thermal/<date>.csv`:
+temperature, power draw and limit, SM/memory clocks, utilization, VRAM used and throttle reasons
+(`clocks_event_reasons`, including HW/SW thermal slowdown and power brake). 30 days kept.
+
 ## Rebuild
 
 1. Create VM 200 ([proxmox-host.md](proxmox-host.md#vm-200-llm-nixos)) and boot the NixOS 26.05

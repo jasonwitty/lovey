@@ -1,0 +1,10 @@
+[Unit]
+Description=Thermal/throttle/fan CSV log every 15 s (/var/log/lovey-thermal)
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/bin/lovey-thermal-log.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
