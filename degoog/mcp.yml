@@ -28,12 +28,12 @@ scrape:
     method: POST
     headers:
       Content-Type: application/json
-    body: '{"cmd":"request.get","url":"{{url}}","maxTimeout":{{timeout}}}'
+    body: '{"cmd":"request.get","url":"{{url}}","maxTimeout":50000}'
     html: "solution.response" # dot path to the html in a json reply, empty when the body is the html (e.g. "result.body")
   maxUrls: 4
-  concurrency: 4
-  timeout: 45000 # Chromium needs longer than a static fetch
-  maxResponseBytes: 2097152
+  concurrency: 2 # each page is a Chromium tab in CT 217
+  timeout: 60000 # Chromium needs longer than a static fetch; FlareSolverr gets 50 s (body) so it answers first
+  maxResponseBytes: 16777216 # FlareSolverr wraps the page in JSON; Amazon product pages are ~2 MB
   maxCharsPerUrl: 3000
   maxChunksPerUrl: 4
   chunkChars: 700

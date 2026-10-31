@@ -2,6 +2,16 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-31: FlareSolverr scrape fixes (Amazon "not valid json", Newegg timeouts)
+
+Symptom: from Open WebUI, Amazon pages failed with "delegated fetcher did not return valid json" and Newegg
+timed out at 45 s. Causes: FlareSolverr wraps the page in JSON and an Amazon product page is ~2 MB, right at
+degoog-mcp's `maxResponseBytes` (2 MB), so bigger replies were cut off; and up to 4 Chromium tabs at once in
+2 cores / 2 GB (memory peaked at 2.13 GB, over the limit) were too slow. Fix: CT 217 to 4 cores / 4 GB;
+`maxResponseBytes` 16 MB; scrape `concurrency` 2; client timeout 60 s with FlareSolverr's `maxTimeout` fixed at
+50 s so its error arrives first. Verified: two Amazon product pages, Newegg and CamelCamelCamel in one call,
+4/4 useful (one ASIN was a real 404) in 49 s, prices in the text; CT 217 memory peak 2.0 GB of 4.
+
 ## 2026-10-31: page scraping through FlareSolverr (CT 217)
 
 Symptom: the model's `scrape` tool got 403 from Amazon, Newegg and CamelCamelCamel and fell back to price

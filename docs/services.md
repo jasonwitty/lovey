@@ -14,7 +14,7 @@ data lives on a separate mount point. Configs (secrets redacted): [`proxmox/etc/
 | 214 | tika | http://192.168.1.64:9998 | `apache/tika:latest-full` (4.2.0, with OCR) | 2 / 1.5 GB | none | text from PDFs / Office docs |
 | 215 | sandbox | http://192.168.1.65:8000/mcp | Debian 13 + [`sandbox/`](../sandbox) | 4 / 2 GB | bind mount `/var/lib/lovey/sandbox-notes` → `/notes` | a shell the model owns |
 | 216 | egress | 192.168.1.66:3128 | Debian 13 + squid | 1 / 256 MB | none | the sandbox's only way out |
-| 217 | flaresolverr | http://192.168.1.68:8191/v1 | `ghcr.io/flaresolverr/flaresolverr:latest` (3.5.2) | 2 / 2 GB | none | headless Chromium that fetches pages for degoog-mcp's `scrape` |
+| 217 | flaresolverr | http://192.168.1.68:8191/v1 | `ghcr.io/flaresolverr/flaresolverr:latest` (3.5.2) | 4 / 4 GB | none | headless Chromium that fetches pages for degoog-mcp's `scrape` |
 
 The IPs .60–.66 (and .68, 10-31) were free when taken but are not reserved in the router; **reserve them** (or move the DHCP pool)
 so nothing else gets handed one.
@@ -81,7 +81,10 @@ degoog-mcp's config is `/data/mcp.yml` in CT 212 (copy: [`degoog/mcp.yml`](../de
 results, like Open WebUI, would otherwise see only "8 results" or "3 useful").
 
 **Scraping goes through FlareSolverr (CT 217)** since 10-31: `scrape.renderer: delegated`, the fetcher POSTs
-`{"cmd":"request.get",...}` to `http://192.168.1.68:8191/v1` and reads `solution.response`; timeout 45 s.
+`{"cmd":"request.get",...,"maxTimeout":50000}` to `http://192.168.1.68:8191/v1` and reads `solution.response`.
+Client timeout 60 s (longer than FlareSolverr's 50 s, so FlareSolverr's own error comes back), 2 pages at a
+time (each is a Chromium tab), and `maxResponseBytes` 16 MB: FlareSolverr returns the page inside JSON, and
+an Amazon product page alone is ~2 MB, so the default 2 MB cut replies off ("did not return valid json").
 A plain fetch got 403 from Amazon, Newegg and CamelCamelCamel; through Chromium all three returned real pages
 (3 URLs in ~12 s). FlareSolverr's firewall ([`217.fw`](../proxmox/etc/pve/firewall/217.fw)) lets in only
 degoog, degoog-mcp and lovey, and lets it out to the internet but not the LAN (checked: router, Strata and
