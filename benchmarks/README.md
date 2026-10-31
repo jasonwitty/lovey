@@ -5,7 +5,7 @@
 Every standard run (`standard-v1`, idle server, fresh engine restart unless noted). Medians of 3; prompt
 and decode in tok/s. Prompt speed repeats within ~2% and is the reliable comparison; decode varies ~10%
 between runs (sampling at temperature 1.0). All runs: engine 0.1.51 at `4b9e05a2`, gpu-unlock, 12/12
-sanity checks. Details and conclusions per group: [standard/README.md](standard/README.md).
+sanity checks unless noted. Model is Qwen3.8-Flash-Next unless it says Qwen3.6. Details and conclusions per group: [standard/README.md](standard/README.md).
 
 | Date | Folder | Model / quant | Cap | RAM MT/s | vCPU (affinity) | Change tested | Prompt 4K | Prompt 16K | TTFT 16K | Decode short | Decode 4K | Decode 16K |
 |---|---|---|---:|---:|---|---|---:|---:|---:|---:|---:|---:|
@@ -25,6 +25,8 @@ sanity checks. Details and conclusions per group: [standard/README.md](standard/
 | 10-30 | [`671ef3cb`](standard/2026-10-30-standard-rtx-3090-671ef3cb) | UD-Q4_K_XL | 275 W | 5600 | **24 (0-23)** | vCPU layout (kept) | 852 | 1,929 | 8.52 s | 72.3 | 79.0 | 77.2 |
 | 10-30 | [`1cf8a14a`](standard/2026-10-30-standard-rtx-3090-1cf8a14a) | UD-Q4_K_XL | 275 W | 5600 | 16 (0,2,…,14,16-23) | vCPU layout, no SMT sharing | 849 | 1,929 | 8.53 s | 75.1 | 74.2 | 80.9 |
 | 10-30 | [`d0ca7f08`](standard/2026-10-30-standard-rtx-3090-d0ca7f08) | UD-Q4_K_XL | 275 W | 5600 | 8 (0,2,…,14) | vCPU layout, P-cores only | 849 | 1,928 | 8.53 s | 67.5 | 73.5 | 72.3 |
+| 10-30 | [`6482c441`](standard/2026-10-31-standard-rtx-3090-6482c441) | Qwen3.6-35B UD-Q6_K_XL | 275 W | 5600 | 24 (0-23) | other model, one GPU | 807 | 834 | 19.62 s | 57.2 | 54.2 | 36.7 |
+| 10-30 | [`2b4a2a0b`](standard/2026-10-31-standard-rtx-3090-2b4a2a0b) | Qwen3.6-35B Q8_0 | 275 W | 5600 | 24 (0-23) | other model, one GPU; **11/12** (engine crash) | 691 | 715 | 22.86 s | 68.9 | 62.7 | 40.5 |
 
 **What's settled so far**
 
@@ -35,6 +37,8 @@ sanity checks. Details and conclusions per group: [standard/README.md](standard/
 | IQ3_S vs UD-Q4_K_XL | UD-Q4_K_XL −37–51% prompt, −40% decode (fewer experts fit in VRAM) | 10-27 quant |
 | RAM 4800 → 5600 MT/s | +0.5% prompt (UD-Q4_K_XL) | 10-30 |
 | vCPU count / SMT (8–24 vCPUs) | no difference; GPU expert cache does the work; **24 kept** | 10-30 layout |
+| Flash-Next UD-Q6_K_XL / Q8_0 | not tested: need ~118 / ~136 GB RAM for the experts (guest has 109 GiB); yardstick only +1.5 pts over Q4 | Strata docs |
+| Qwen3.6-35B-A3B Q6 / Q8 | slower than Flash-Next Q4 at 16K (prompt −57–63%, decode ~−50%): one GPU, ~2/3 of experts on CPU, no drafts when sampling; **IQ3_S back as active** | 10-30 Qwen3.6 |
 
 Quality runs ([husky-bench](../husky-bench/PLAN.md), judged by eye, no score): IQ3_S at 275 W medium and
 high effort, UD-Q4_K_XL medium and high effort; folders under `husky-bench/` named

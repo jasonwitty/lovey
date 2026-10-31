@@ -2,6 +2,23 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-30 (evening): Qwen3.6-35B Q6 / Q8 tested; back to IQ3_S
+
+**Why:** UD-Q4_K_XL was usable but no big quality jump in practice, so not worth −40% decode; asked what
+Q6/Q8 would look like. Flash-Next UD-Q6_K_XL / Q8_0 need ~118 / ~136 GB of RAM for their experts (Strata's
+docs), more than the guest's 109 GiB, and score only +1.5 points over Q4 on Strata's yardstick: not tried.
+
+**Tried:** Qwen3.6-35B-A3B UD-Q6_K_XL and Q8_0 (`setup.sh --family qwen36 --model … --no-start`; 32.6 + 37.8 GB,
+SHA-256 checked; existing configs left byte-identical, backup in `/var/lib/strata/backup-2026-10-30/`).
+Strata runs Qwen3.6 on one GPU, so only 77–90 of 256 experts per layer fit in VRAM and the rest run on the
+CPU; MTP drafts only on greedy requests. Standard benchmark: prompt 807 / 834 (Q6) and 691 / 715 (Q8) tok/s at
+4K / 16K vs 851 / 1,928 for Flash-Next Q4; decode 37–69 tok/s, ~half of Q4 at 16K. Q8_0 crashed once
+(`illegal memory access`, `q36_engine.cu:2287`, watchdog restart), 11/12 sanity checks. Results:
+[benchmarks/standard](../benchmarks/standard/README.md#qwen36-35b-a3b-q6--q8-2026-10-30).
+
+**Now:** `strataConfig = "strata-iq3_s.json"` again (`nixos-rebuild switch`). The Qwen3.6 files stay in
+`/models/strata/models/qwen36-*` (~71 GB) for husky-bench if wanted.
+
 ## 2026-10-30: VM 200 at 24 vCPUs; core count and RAM speed don't limit Strata
 
 **Question:** 4 E-cores added to VM 200 (`cores: 20`, `affinity: 0-19`) looked unused. **Finding:** Strata

@@ -122,6 +122,37 @@ All 12 sanity checks passed in every arm. Peak GPU temps 51–58 / 59–67°C.
   16 host threads free if the planned LXCs need more CPU.
 - Speed for this quant is set by VRAM (how many experts fit in the cache) and the GPUs, not the host.
 
+## Qwen3.6-35B-A3B Q6 / Q8 (2026-10-30)
+
+A different, smaller model (35B, 3B active, 256 experts, same tokenizer) on Strata's own Qwen3.6 engine
+path, setup defaults ([`strata-qwen36-ud-q6_k_xl.json`](../../strata/strata-qwen36-ud-q6_k_xl.json),
+[`strata-qwen36-q8_0.json`](../../strata/strata-qwen36-q8_0.json)): 64K context, vision on the GPU, MTP 2,
+**one GPU** (Strata runs Qwen3.6 on a single card so far; setup picked GPU 1). 275 W, 5600 MT/s, 24 vCPU.
+Compared with Flash-Next UD-Q4_K_XL on the same day (a1).
+
+| Model | Folder | Experts in VRAM | Prompt 4K | Prompt 16K | TTFT 16K | Decode short | Decode 4K | Decode 16K | Sanity |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| Flash-Next UD-Q4_K_XL (a1) | `c5235db6` | cache, 85–95% hit | 851 | 1,928 | 8.53 s | 72.6 | 73.0 | 76.5 | 12/12 |
+| Qwen3.6 UD-Q6_K_XL | `6482c441` | 90 of 256 per layer (9.9 GiB) | 807 | 834 | 19.62 s | 57.2 | 54.2 | 36.7 | 12/12 |
+| Qwen3.6 Q8_0 | `2b4a2a0b` | 77 of 256 per layer (9.8 GiB) | 691 | 715 | 22.86 s | 68.9 | 62.7 | 40.5 | 11/12 |
+
+- **Slower than Flash-Next Q4 everywhere,** worst on long prompts: prompt at 16K −57% (Q6) / −63% (Q8),
+  decode at 16K about half. Decode also falls with context (57 → 37 tok/s from short to 16K on Q6).
+- Why: one 3090 holds only ~12 GiB for experts after the 4.4 GiB dense weights, the 64K fp32 KV cache and
+  the vision encoder, so about 2/3 of the experts run on the CPU (23 threads, ~34–55% busy). The second
+  GPU idles.
+- **No speculative decoding here:** Qwen3.6's MTP drafts only on greedy requests; at the protocol's
+  temperature 1.0 every request logged "drafts accepted 0 of 0". Flash-Next drafts while sampling.
+- Q8_0 decodes faster than Q6 (Strata's CPU kernels for Q8_0 are faster than for Q6_K), prompts slower.
+- **Q8_0 R4 failed on an engine crash,** not a wrong answer: `cudaMemcpyAsync ... an illegal memory access
+  was encountered (src/qwen35/q36_engine.cu:2287)` during the 16K retrieval decode; the watchdog killed and
+  restarted the engine after 90 s. Worth reporting upstream if Qwen3.6 is used.
+- Untested levers: `--vision cpu` and a 32K context would free ~3 GB of VRAM for ~25 more experts per
+  layer; llama.cpp can split Q8_0 across both cards entirely in VRAM, but that's another server.
+- Quality not judged yet (husky-bench). Flash-Next Q6/Q8 were not tried: their experts need ~118 / ~136 GB
+  of RAM ([docs/MODELS.md](https://github.com/Niko1221/Strata/blob/main/docs/MODELS.md) in Strata), more than
+  the guest's 109 GiB.
+
 ## Not tried yet
 
 - Huge pages for the expert arena: the engine logs `MAP_HUGETLB unavailable (needed 23983 2 MiB pages,

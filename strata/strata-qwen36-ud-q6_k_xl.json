@@ -1,0 +1,46 @@
+{
+ "exe": "/var/lib/strata/Strata/engine/strata",
+ "args": [
+  "--native",
+  "/models/strata/models/qwen36-UD-Q6_K_XL/Qwen3.6-35B-A3B-UD-Q6_K_XL.gguf",
+  "--max-context",
+  "65536",
+  "--prefill",
+  "auto",
+  "--mtp",
+  "2",
+  "--vision"
+ ],
+ "cwd": "/var/lib/strata/Strata",
+ "tokenizer": "/models/strata/packs/qwen36-ud-q6_k_xl/tokenizer",
+ "model_name": "qwen3.6-35b-a3b-ud-q6_k_xl",
+ "arch": "qwen35moe",
+ "log": "/var/lib/strata/Strata/strata-qwen36-ud-q6_k_xl.log",
+ "lib_dirs": [
+  "/nix/store/7mi3cxyj9rgx76yxr6jg4z8i3cvb3dmz-cuda-merged-13.0/bin"
+ ],
+ "port": 8080,
+ "gpu": 1,
+ "gpus_asked": true,
+ "host": "0.0.0.0",
+ "api_key": "<API_KEY: see /var/lib/strata/api-key>",
+ "open_browser": false,
+ "vision": {
+  "exe": "/var/lib/strata/Strata/engine/strata-vision",
+  "mmproj": "/models/strata/models/qwen36-UD-Q6_K_XL/mmproj-F16.gguf",
+  "model": "/models/strata/models/qwen36-UD-Q6_K_XL/Qwen3.6-35B-A3B-UD-Q6_K_XL.gguf",
+  "gpu": true,
+  "max_tokens": 1024
+ },
+ "args_written": [
+  "--native",
+  "/models/strata/models/qwen36-UD-Q6_K_XL/Qwen3.6-35B-A3B-UD-Q6_K_XL.gguf",
+  "--max-context",
+  "65536",
+  "--prefill",
+  "auto",
+  "--mtp",
+  "2",
+  "--vision"
+ ]
+}
