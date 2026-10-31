@@ -2,6 +2,18 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-31: page scraping through FlareSolverr (CT 217)
+
+Symptom: the model's `scrape` tool got 403 from Amazon, Newegg and CamelCamelCamel and fell back to price
+aggregators that lag by hours. Cause: degoog-mcp fetched pages with a plain HTTP request (`renderer: static`);
+those sites block that. There is no built-in browser mode (the only renderers are `static` and `delegated`).
+Fix: FlareSolverr 3.5.2 (headless Chromium) as OCI LXC 217 at .68, firewalled like the egress proxy (in from
+degoog/degoog-mcp/lovey, out to the internet only); degoog-mcp switched to `delegated` through it with a 45 s
+timeout, and `scrape`/`bundle_search` text set to `full` so Open WebUI sees the page text. Also tried Google in
+degoog through FlareSolverr's transport: Google serves a reCAPTCHA to this IP, so the engine was removed again.
+Verified: `scrape` on the three sites, 3/3 useful in ~12 s with real prices (CamelCamelCamel RTX 3090 history);
+search still 6 engines in 0.9 s; LAN unreachable from CT 217.
+
 ## 2026-10-31: Kokoro (read aloud) hung at its memory limit
 
 Symptom: Open WebUI's read aloud stopped working; Kokoro's `/health` timed out. Cause: CT 213 sat at its 2.5 GB

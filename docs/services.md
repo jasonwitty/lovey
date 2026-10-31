@@ -14,8 +14,9 @@ data lives on a separate mount point. Configs (secrets redacted): [`proxmox/etc/
 | 214 | tika | http://192.168.1.64:9998 | `apache/tika:latest-full` (4.2.0, with OCR) | 2 / 1.5 GB | none | text from PDFs / Office docs |
 | 215 | sandbox | http://192.168.1.65:8000/mcp | Debian 13 + [`sandbox/`](../sandbox) | 4 / 2 GB | bind mount `/var/lib/lovey/sandbox-notes` → `/notes` | a shell the model owns |
 | 216 | egress | 192.168.1.66:3128 | Debian 13 + squid | 1 / 256 MB | none | the sandbox's only way out |
+| 217 | flaresolverr | http://192.168.1.68:8191/v1 | `ghcr.io/flaresolverr/flaresolverr:latest` (3.5.2) | 2 / 2 GB | none | headless Chromium that fetches pages for degoog-mcp's `scrape` |
 
-The IPs .60–.66 were free on 10-30 but are not reserved in the router; **reserve them** (or move the DHCP pool)
+The IPs .60–.66 (and .68, 10-31) were free when taken but are not reserved in the router; **reserve them** (or move the DHCP pool)
 so nothing else gets handed one.
 
 **Secrets** live only on the host in `/root/service-secrets.env` (mode 600): `DEGOOG_PW` (degoog settings),
@@ -63,7 +64,8 @@ Verified 10-30: a chat with the sandbox preset read the date and CPU, installed 
 
 A fresh degoog has no engines. Installed from the official store (via its API, same as Settings → Store):
 Bing, Brave, DuckDuckGo, Startpage, Wikipedia, Reddit, Hacker News, DuckDuckGo News, Bing News. Google
-needs a FlareSolverr/4play transport and isn't installed. To install more from the command line:
+isn't installed: even through FlareSolverr it gets a reCAPTCHA for this IP (tried 10-31). The FlareSolverr
+transport is installed and configured (`http://192.168.1.68:8191/v1`) for engines that need it. To install more from the command line:
 
 ```sh
 TK=$(curl -s -X POST -H 'Content-Type: application/json' -d '{"password":"<DEGOOG_PW>"}' \
@@ -74,8 +76,16 @@ curl -s -X POST -H "x-settings-token: $TK" -H 'Content-Type: application/json' \
 pct reboot 212   # degoog-mcp caches the engine list at start
 ```
 
-degoog-mcp's config is `/data/mcp.yml` in CT 212; `search.textMode` is `full` so the result text carries the
-snippets (clients that ignore structured results, like Open WebUI, would otherwise see only "8 results").
+degoog-mcp's config is `/data/mcp.yml` in CT 212 (copy: [`degoog/mcp.yml`](../degoog/mcp.yml)). Every
+`textMode` is `full` so the result text carries the snippets and page text (clients that ignore structured
+results, like Open WebUI, would otherwise see only "8 results" or "3 useful").
+
+**Scraping goes through FlareSolverr (CT 217)** since 10-31: `scrape.renderer: delegated`, the fetcher POSTs
+`{"cmd":"request.get",...}` to `http://192.168.1.68:8191/v1` and reads `solution.response`; timeout 45 s.
+A plain fetch got 403 from Amazon, Newegg and CamelCamelCamel; through Chromium all three returned real pages
+(3 URLs in ~12 s). FlareSolverr's firewall ([`217.fw`](../proxmox/etc/pve/firewall/217.fw)) lets in only
+degoog, degoog-mcp and lovey, and lets it out to the internet but not the LAN (checked: router, Strata and
+the Proxmox UI time out). It handles Cloudflare-style checks, not captchas.
 Tools: `search`, `scrape`, `bundle_search`, `discover` (plus admin tools `retry_engine`, `command`, `health`).
 
 ## Sandbox (CT 215) and egress proxy (CT 216)

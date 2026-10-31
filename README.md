@@ -36,6 +36,7 @@ flowchart LR
       tika["CT 214 Tika<br/>.64:9998"]
       sandbox["CT 215 sandbox<br/>.65:8000 (MCP shell, /notes)"]
       egress["CT 216 egress<br/>.66:3128 squid"]
+      flare["CT 217 FlareSolverr<br/>.68:8191 headless Chromium"]
     end
     models[("/mnt/models<br/>NVMe XFS")]
     hostsvc["lovey-fans<br/>lovey-thermal-log<br/>rasdaemon"]
@@ -57,6 +58,8 @@ flowchart LR
   owui -->|"voice"| kokoro
   dmcp --> degoog
   degoog -->|"9 engines"| internet
+  dmcp -->|"scrape pages"| flare
+  flare -->|"web pages"| internet
   sandbox -->|"only way out"| egress
   egress -->|"allowlist"| pkgs
   models -->|"virtiofs /models"| strata
@@ -85,7 +88,7 @@ flowchart LR
 | GPU tuning | 275 W power cap + [gpu-unlock](https://github.com/Zagitta/gpu-unlock) (full-rate FP16/BF16) | [docs/nixos-guest.md](docs/nixos-guest.md#gpu-tuning) |
 | Inference | [Strata](https://github.com/Niko1221/Strata) @ `4b9e05a2`, Qwen3.8-Flash-Next IQ3_S | [docs/strata.md](docs/strata.md) |
 | Clients | pi coding agent 1.4.0, Zed 1.26, Claude Code `local-worker` subagent | [docs/pi-client.md](docs/pi-client.md), [docs/services.md](docs/services.md#clients) |
-| Services | Open WebUI, degoog (+MCP), Kokoro TTS, Tika, sandbox + egress proxy: OCI/Debian LXCs | [docs/services.md](docs/services.md) |
+| Services | Open WebUI, degoog (+MCP, FlareSolverr), Kokoro TTS, Tika, sandbox + egress proxy: OCI/Debian LXCs | [docs/services.md](docs/services.md) |
 | Fans | `lovey-fans.py` on the host, fed GPU temps by the guest | [docs/proxmox-host.md](docs/proxmox-host.md#fan-control) |
 
 Current numbers (standard benchmark, idle): prompt ~1,750 tok/s at 4K and ~2,900 tok/s at 16K, decode
@@ -111,7 +114,7 @@ On **lovey** (`ssh root@192.168.1.53`):
 | `ras-mc-ctl --summary` | CPU/memory machine-check errors (should be none) |
 | `ls /var/lib/systemd/pstore/` | kernel crash records from earlier boots |
 | `journalctl -u lovey-fans -f` | the fan controller |
-| `pct list` | the service containers (210–216, see [services.md](docs/services.md)) |
+| `pct list` | the service containers (210–217, see [services.md](docs/services.md)) |
 | `pct stop 215 && pct restore 215 local:backup/<file> --force && pct start 215` | roll the sandbox back (`/notes` survives); backups: `pvesm list local --content backup` |
 
 On the **workstation** (this repo):
@@ -129,6 +132,7 @@ proxmox/      files from lovey, at their real paths (etc/..., usr/local/bin/...,
 strata/       one engine config per model/quant (API key removed); README.md says which is active
 pi/           ~/.pi/agent/models.json, settings.json, mcp.json and extensions/ for the client (keys removed)
 zed/          ~/.config/zed/settings.json (Strata provider, web MCP; token removed)
+degoog/       degoog-mcp's mcp.yml (scrape via FlareSolverr)
 sandbox/      the sandbox's MCP server and the egress proxy's squid.conf
 claude/       Claude Code subagent definitions (~/.claude/agents/)
 docs/         per-layer notes, rebuild steps and the change log

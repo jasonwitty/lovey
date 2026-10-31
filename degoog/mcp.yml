@@ -1,0 +1,82 @@
+# Degoog MCP configuration.
+# Timeout and ttl values are milliseconds.
+
+server:
+  host: ""
+  port: 4443
+  authTokenEnv: DEGOOG_MCP_AUTH_TOKEN
+  idleTimeout: 255000 # bun caps the socket idle timeout at 255000
+
+degoog:
+  url: "http://degoog:4444"
+  apiKeyEnv: DEGOOG_MCP_DEGOOG_API_KEY
+  timeout: 15000
+
+output:
+  mode: compact # compact | balanced | full | structured-only
+  guidance: true # false drops the lines that tell a model what to do next
+
+search:
+  maxResults: 8
+  snippetChars: 220
+  textMode: full
+
+scrape:
+  renderer: delegated # pages are fetched by FlareSolverr (CT 217, headless Chromium)
+  fetcher: # hand the page fetch to your own http service, worked examples in docs/PROXIES.md
+    url: "http://192.168.1.68:8191/v1" # empty means the built in static fetch, supports {{url}} and {{timeout}}
+    method: POST
+    headers:
+      Content-Type: application/json
+    body: '{"cmd":"request.get","url":"{{url}}","maxTimeout":{{timeout}}}'
+    html: "solution.response" # dot path to the html in a json reply, empty when the body is the html (e.g. "result.body")
+  maxUrls: 4
+  concurrency: 4
+  timeout: 45000 # Chromium needs longer than a static fetch
+  maxResponseBytes: 2097152
+  maxCharsPerUrl: 3000
+  maxChunksPerUrl: 4
+  chunkChars: 700
+  allowPrivateIps: false
+  hideImages: false
+  maxEvidenceChars: 8000
+  textMode: full # compact | full; full puts the evidence in the text (Open WebUI ignores structured results)
+
+bundleSearch:
+  maxQueries: 8
+  queryExpansion: off # off | suggestions | related
+  maxExpandedQueries: 2
+  maxSearchResultsPerQuery: 8
+  maxScrapeUrls: 4
+  scrapeOverage: 3
+  maxScrapeAttempts: 10
+  maxEvidenceChars: 8000
+  includeRawResults: false
+  textMode: full # compact | full; full puts the evidence in the text (Open WebUI ignores structured results)
+  timeout: 90000
+
+deepSearch:
+  enabled: false
+  provider: ollama
+  model: ""
+  baseUrl: ""
+  apiKey: ""
+  maxTokens: 2000
+  enableThinking: false
+  onProviderUnavailable: bundle_search
+  maxIterations: 2
+  maxQueriesPerIteration: 4
+  maxScrapeUrls: 8
+  scrapeOverage: 4
+  maxScrapeAttempts: 16
+  maxEvidenceChars: 20000
+  requireCitations: true
+  timeout: 240000
+  providerTimeout: 90000
+  reportTimeout: 120000
+
+cache:
+  enabled: true
+  ttl: 1800000
+  maxEntries: 512
+  maxBytes: 67108864
