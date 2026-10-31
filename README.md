@@ -165,6 +165,10 @@ and the `local-worker` subagent (Phase 4).
 
 - **Watch the thermal logs** after the move to the rack and the 10-30 oops; retune fans if needed.
 - **Reserve .60–.66 and .68** in the router.
+- **lovey-webui CI** (when the theme changes or Open WebUI is updated): give
+  [jason/lovey-webui](https://gt.wittyoneoff.com/jason/lovey-webui) a runner and the `REGISTRY_USERNAME`/
+  `REGISTRY_PASSWORD` secrets so pushes build the image; until then build with podman
+  ([services.md](docs/services.md#the-look-and-lovey-since-10-31)). Delete the stopped CT 210 once happy.
 - **HTTPS for Open WebUI:** browsers only allow the microphone on HTTPS (or localhost), so voice input needs
   a hostname and certificate; do it with public access / DNS. Workaround on one Chrome:
   `chrome://flags/#unsafely-treat-insecure-origin-as-secure` → `http://192.168.1.60:8080`.
