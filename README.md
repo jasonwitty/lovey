@@ -80,6 +80,17 @@ flowchart LR
 | Cooling | Liquid: radiator fans on nct6798 fan2–5 (driven by `lovey-fans`), pump on fan7, no coolant sensor |
 | NIC | Onboard Intel 2.5G `eno2`, bridged as `vmbr0` |
 
+### Photos
+
+| | |
+|---|---|
+| <img src="docs/photos/rack-closed.jpg" width="400" alt="The rack, door closed"> | <img src="docs/photos/rack-open.jpg" width="400" alt="The rack, door open"> |
+| The rack; lovey is the case with the hex-mesh front | Door open |
+| <img src="docs/photos/gpus-from-above.jpg" width="400" alt="The two RTX 3090s from above"> | <img src="docs/photos/ram-cpu-block-psu.jpg" width="400" alt="RAM, CPU water block and PSU"> |
+| The two 3090s from above, between the coolant hoses | RAM, the CPU water block and the 1200 W PSU |
+
+<img src="docs/photos/gpu-and-cpu-block.jpg" width="810" alt="A 3090, the RAM and the CPU block">
+
 ## Software stack
 
 | Layer | What | Docs |
@@ -136,7 +147,7 @@ zed/          ~/.config/zed/settings.json (Strata provider, web MCP; token remov
 degoog/       degoog-mcp's mcp.yml (scrape via FlareSolverr)
 sandbox/      the sandbox's MCP server and the egress proxy's squid.conf
 claude/       Claude Code subagent definitions (~/.claude/agents/)
-docs/         per-layer notes, rebuild steps and the change log
+docs/         per-layer notes, rebuild steps, the change log and photos/
 benchmarks/   live metric snapshots (passive) and later benchmark runs
 ```
 
