@@ -1,11 +1,14 @@
 # lovey
 
+<a href="https://gt.wittyoneoff.com/jason/lovey-webui"><img src="https://gt.wittyoneoff.com/jason/lovey-webui/raw/branch/main/static/lovey.svg" width="140" align="right" alt="Lovey, the unicorn-cat"></a>
+
 lovey is my inference server running 2× RTX 3090s. This repo stores and documents its configuration,
 models and benchmarks, and holds everything needed to rebuild the current setup from bare metal.
 
 **Current state (2026-10-31):** Proxmox host → one NixOS VM with both GPUs passed through → Strata
 serving Qwen3.8-Flash-Next IQ3_S on an OpenAI/Anthropic-compatible API, used from
-[pi](https://pi.dev) and Zed on my workstation and from Open WebUI for the household, with web search, a
+[pi](https://pi.dev) and Zed on my workstation and from Open WebUI for the household (themed as
+[lovey-webui](https://gt.wittyoneoff.com/jason/lovey-webui), with Lovey the unicorn-cat as its persona), with web search, a
 sandboxed shell, document reading and voice in their own LXCs, and page scraping through a headless browser
 ([docs/services.md](docs/services.md)).
 
@@ -86,7 +89,7 @@ flowchart TB
 | GPU tuning | 275 W power cap + [gpu-unlock](https://github.com/Zagitta/gpu-unlock) (full-rate FP16/BF16) | [docs/nixos-guest.md](docs/nixos-guest.md#gpu-tuning) |
 | Inference | [Strata](https://github.com/Niko1221/Strata) @ `4b9e05a2`, Qwen3.8-Flash-Next IQ3_S | [docs/strata.md](docs/strata.md) |
 | Clients | pi coding agent 1.4.0, Zed 1.26, Claude Code `local-worker` subagent | [docs/pi-client.md](docs/pi-client.md), [docs/services.md](docs/services.md#clients) |
-| Services | Open WebUI, degoog (+MCP, FlareSolverr), Kokoro TTS, Tika, sandbox + egress proxy: OCI/Debian LXCs | [docs/services.md](docs/services.md) |
+| Services | Open WebUI ([lovey-webui](https://gt.wittyoneoff.com/jason/lovey-webui) image), degoog (+MCP, FlareSolverr), Kokoro TTS, Tika, sandbox + egress proxy: OCI/Debian LXCs | [docs/services.md](docs/services.md) |
 | Fans | `lovey-fans.py` on the host, fed GPU temps by the guest | [docs/proxmox-host.md](docs/proxmox-host.md#fan-control) |
 
 Current numbers (standard benchmark, idle): prompt ~1,750 tok/s at 4K and ~2,900 tok/s at 16K, decode
