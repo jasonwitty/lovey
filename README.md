@@ -3,25 +3,64 @@
 lovey is my inference server running 2× RTX 3090s. This repo stores and documents its configuration,
 models and benchmarks, and holds everything needed to rebuild the current setup from bare metal.
 
-**Current state (2026-10-30):** Proxmox host → one NixOS VM with both GPUs passed through → Strata
+**Current state (2026-10-31):** Proxmox host → one NixOS VM with both GPUs passed through → Strata
 serving Qwen3.8-Flash-Next IQ3_S on an OpenAI/Anthropic-compatible API, used from
 [pi](https://pi.dev) and Zed on my workstation and from Open WebUI for the household, with web search, a
 sandboxed shell, document reading and voice in their own LXCs ([docs/services.md](docs/services.md)).
 
-```
- cosmic (workstation)              lovey  192.168.1.53  (Proxmox VE 9.2)
- ┌──────────────────┐   LAN       ┌────────────────────────────────────────────────────────┐
- │ pi, Zed          │────────────▶│ VM 200 llm-nixos  192.168.1.67  (NixOS 26.05, 96 GB)     │
- │ Claude Code      │ :8080 + key │   strata.service ── Qwen3.8-Flash-Next IQ3_S            │
- │  (local-worker)  │             │   2× RTX 3090 (VFIO), gpu-unlock, 275 W cap             │
- └──────────────────┘             │   /models ◀── virtiofs ── /mnt/models (NVMe XFS)         │
- browsers ──▶ :8080 ┐             ├────────────────────────────────────────────────────────┤
-                    └────────────▶│ CT 210 Open WebUI .60 ──▶ Strata, Tika .64, Kokoro .63   │
-                                  │ CT 211 degoog .61 ◀── CT 212 degoog-mcp .62 (MCP)       │
-                                  │ CT 215 sandbox .65 (MCP shell) ──▶ CT 216 egress .66 ──▶ │
-                                  │                         package mirrors only           │
-                                  │ lovey-fans, lovey-thermal-log, rasdaemon                │
-                                  └────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+  subgraph clients["Clients (LAN)"]
+    direction TB
+    subgraph cosmic["cosmic (workstation)"]
+      cc["Claude Code<br/>local-worker subagent"]
+      pi["pi 1.4"]
+      zed["Zed"]
+    end
+    browsers["Browsers<br/>household, ~5 accounts"]
+  end
+
+  subgraph lovey["lovey 192.168.1.53 · Proxmox VE 9.2 · i9-14900KS · 128 GB"]
+    direction TB
+    subgraph vm["VM 200 llm-nixos .67 · NixOS 26.05 · 96 GB"]
+      strata["Strata :8080<br/>Qwen3.8-Flash-Next IQ3_S<br/>1 slot (strata-slots 2 for two)"]
+      gpus["2× RTX 3090 (VFIO)<br/>275 W cap, gpu-unlock"]
+      gpulog["gpu-temp-push<br/>gpu-thermal-log"]
+      strata --- gpus
+    end
+    subgraph cts["Service LXCs"]
+      owui["CT 210 Open WebUI<br/>.60:8080"]
+      dmcp["CT 212 degoog-mcp<br/>.62:4443 (MCP)"]
+      degoog["CT 211 degoog<br/>.61:4444"]
+      kokoro["CT 213 Kokoro TTS<br/>.63:8880"]
+      tika["CT 214 Tika<br/>.64:9998"]
+      sandbox["CT 215 sandbox<br/>.65:8000 (MCP shell, /notes)"]
+      egress["CT 216 egress<br/>.66:3128 squid"]
+    end
+    models[("/mnt/models<br/>NVMe XFS")]
+    hostsvc["lovey-fans<br/>lovey-thermal-log<br/>rasdaemon"]
+  end
+
+  internet(("Internet"))
+  pkgs(("Debian, PyPI,<br/>npm, crates.io"))
+
+  cc -->|"pi -p"| pi
+  pi -->|"API + key"| strata
+  zed -->|"API + key"| strata
+  pi -->|"search, scrape"| dmcp
+  zed -->|"search, scrape"| dmcp
+  browsers --> owui
+  owui -->|"chat"| strata
+  owui -->|"web tool"| dmcp
+  owui -->|"shell tool (admins)"| sandbox
+  owui -->|"documents"| tika
+  owui -->|"voice"| kokoro
+  dmcp --> degoog
+  degoog -->|"9 engines"| internet
+  sandbox -->|"only way out"| egress
+  egress -->|"allowlist"| pkgs
+  models -->|"virtiofs /models"| strata
+  gpulog -.->|"GPU temps"| hostsvc
 ```
 
 ## Hardware
