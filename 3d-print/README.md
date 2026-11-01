@@ -14,4 +14,5 @@ Printed parts in lovey's case, a Sliger CX4200a (4U).
 - **Rear exhaust fan bracket:**
   [Sliger 4U Rear Exhaus FAN Bracket v2](https://www.printables.com/model/1226856-sliger-4u-rear-exhaus-fan-bracket-v2)
   by [3B](https://www.printables.com/@3B_67071_67071) on Printables, released into the public domain (Creative
-  Commons CC0). Printed as published; the files live on Printables. Thanks, 3B!
+  Commons CC0). Printed as published; a copy of the files is in
+  [`sliger-4u-rear-exhaust-bracket-v2-by-3b/`](sliger-4u-rear-exhaust-bracket-v2-by-3b/). Thanks, 3B!
