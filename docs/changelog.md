@@ -6,7 +6,7 @@ Newest first. Each entry: what broke, the cause, and what fixed it.
 
 Added [`3d-print/`](../3d-print/README.md). It holds the over-PCIe 120 mm fan bracket we designed (OpenSCAD source,
 STL and notes; handed over from a claude.ai chat) and credits the Printables
-[Sliger 4U rear exhaust fan bracket V2](https://www.printables.com/model/1226856-sliger-4u-rear-exhaus-fan-bracket-v2).
+[Sliger 4U rear exhaust fan bracket v2](https://www.printables.com/model/1226856-sliger-4u-rear-exhaus-fan-bracket-v2) by 3B (CC0).
 The bracket's grate and clearance measurements are still placeholders (see its README).
 
 ## 2026-10-31: Open WebUI gets a face: Catppuccin theme and Lovey (CT 218)
