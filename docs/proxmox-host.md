@@ -74,6 +74,11 @@ TCP retransmits ~0.4%, and lovey → workstation runs at only ~0.6 Gb/s. Worksta
 2.35 Gb/s (the workstation's 2.5G limit). Next: reseat both ends of the DAC, then try another DAC
 (1 m, or Intel-coded) or SFP+ optics. Recheck the port's `rx_errors` in UniFi after each change.
 
+Retested after reseating both ends (10-31): unchanged. During a 1 GB send, port 6's `rx_errors` rose by 2,021
+while lovey retransmitted 2,027 segments, a one-for-one match, so the loss is all on that link. The desk-side
+unmanaged switch can't affect it. With TSO off on `nic2`: the same (2,083 vs 2,095), so it's not an offload
+bug. Left: another DAC, another switch port (5, 7 and 8 are free), or optics.
+
 Gotcha: the Proxmox installer pins NIC names to MACs in `/usr/local/lib/systemd/network/50-pmx-nic*.link`.
 The three files still there match the old Z690's MACs and are harmless (not copied here). On a board
 swap, either re-pin before swapping or fix `vmbr0` from the local console.
