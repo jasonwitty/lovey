@@ -68,7 +68,7 @@ flowchart TB
 | Data disk | MSI M470 2 TB NVMe, 4K LBA: model store + VM disks |
 | Case | Sliger CX4200a (4U); 3D-printed fan brackets: rear exhaust (by 3B, CC0) and our over-PCIe fan bracket, in [3d-print/](3d-print/README.md) |
 | Cooling | Liquid: radiator fans on nct6798 fan2–5 (driven by `lovey-fans`), pump on fan7, no coolant sensor |
-| NIC | **10G:** Intel 82599 SFP+ card (`nic2`, PCIe 2.0 x4), 3 m passive DAC to USW-Aggregation port 5. **Backup:** onboard Intel I226-V (`eno2`, links at 1G). Both in an active-backup bond (`bond0`, 10G primary) under `vmbr0`, since 10-31 ([docs/proxmox-host.md](docs/proxmox-host.md#network)) |
+| NIC | **10G:** Intel 82599 SFP+ card (`nic2`, PCIe 2.0 x4), 3 m passive [DAC](https://www.amazon.com/dp/B097DJHJ26) to USW-Aggregation port 5. **Backup:** onboard Intel I226-V (`eno2`, links at 1G). Both in an active-backup bond (`bond0`, 10G primary) under `vmbr0`, since 10-31 ([docs/proxmox-host.md](docs/proxmox-host.md#network)) |
 
 ### Photos
 

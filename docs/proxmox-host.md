@@ -59,7 +59,7 @@ same client. No switch config needed.
 
 | | |
 |---|---|
-| 10G | Intel 82599 single-port SFP+ (`8086:1557`, `ixgbe`) at `06:00.0`, PCIe 2.0 x4 (x8 card in an x4 slot, ~16 Gb/s, enough for one port); 3 m passive DAC (`SFP-H10GB-CU3M`) to USW-Aggregation port 5 (port 6 is faulty, see below) |
+| 10G | Intel 82599 single-port SFP+ (`8086:1557`, `ixgbe`) at `06:00.0`, PCIe 2.0 x4 (x8 card in an x4 slot, ~16 Gb/s, enough for one port); 3 m passive DAC ([this one](https://www.amazon.com/dp/B097DJHJ26): blue, Cisco `SFP-H10GB-CU3M`-coded) to USW-Aggregation port 5 (port 6 is faulty, see below) |
 | 1G | Onboard Intel I226-V (`eno2`), links at 1G to USW 16 PoE port 11 |
 
 ```sh
