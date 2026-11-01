@@ -1,17 +1,28 @@
 auto lo
 iface lo inet loopback
 
+auto nic2
+iface nic2 inet manual
+
+auto eno2
 iface eno2 inet manual
+
+auto bond0
+iface bond0 inet manual
+	bond-slaves nic2 eno2
+	bond-mode active-backup
+	bond-primary nic2
+	bond-miimon 100
+#10G DAC primary, onboard 1G backup
 
 auto vmbr0
 iface vmbr0 inet static
 	address 192.168.1.53/24
 	gateway 192.168.1.1
-	bridge-ports eno2
+	hwaddress c8:7f:54:5a:ca:f9
+	bridge-ports bond0
 	bridge-stp off
 	bridge-fd 0
-
-iface nic2 inet manual
 
 iface nic1 inet manual
 

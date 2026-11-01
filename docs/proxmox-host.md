@@ -52,7 +52,27 @@ Files: `etc/fstab`, `etc/pve/storage.cfg`, `etc/pve/mapping/directory.cfg`.
 
 ## Network
 
-`etc/network/interfaces`: `vmbr0` on `eno2`, static 192.168.1.53/24, gateway .1.
+`etc/network/interfaces`: `vmbr0` (static 192.168.1.53/24, gateway .1) sits on `bond0`, an active-backup
+bond of the 10G card `nic2` (primary) and the onboard `eno2` (1G). The VM and every CT are on `vmbr0`, so
+they all fail over with the host. `hwaddress` pins `vmbr0` to `eno2`'s MAC, so the router still sees the
+same client. No switch config needed.
+
+| | |
+|---|---|
+| 10G | Intel 82599 single-port SFP+ (`8086:1557`, `ixgbe`) at `06:00.0`, PCIe 2.0 x4 (x8 card in an x4 slot, ~16 Gb/s, enough for one port); 3 m passive DAC (`SFP-H10GB-CU3M`) to USW-Aggregation port 6 |
+| 1G | Onboard Intel I226-V (`eno2`), links at 1G to USW 16 PoE port 11 |
+
+```sh
+cat /proc/net/bonding/bond0                              # active link, speeds, failure counts
+echo eno2 > /sys/class/net/bond0/bonding/active_slave    # force the 1G link (test failover)
+echo nic2 > /sys/class/net/bond0/bonding/active_slave    # back to 10G (also automatic: primary)
+```
+
+**Open issue (10-31): errors on the 10G cable.** The switch counts receive errors on port 6 (11,515 of
+3.08 M packets, ~0.4%); lovey's own receive counters are clean. So frames from lovey arrive corrupted,
+TCP retransmits ~0.4%, and lovey → workstation runs at only ~0.6 Gb/s. Workstation → lovey reaches
+2.35 Gb/s (the workstation's 2.5G limit). Next: reseat both ends of the DAC, then try another DAC
+(1 m, or Intel-coded) or SFP+ optics. Recheck the port's `rx_errors` in UniFi after each change.
 
 Gotcha: the Proxmox installer pins NIC names to MACs in `/usr/local/lib/systemd/network/50-pmx-nic*.link`.
 The three files still there match the old Z690's MACs and are harmless (not copied here). On a board

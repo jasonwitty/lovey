@@ -2,6 +2,21 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-31: 10G NIC in service: active-backup bond with the onboard port
+
+The Intel 82599 SFP+ card linked at 10G on the switch but was never configured (`iface nic2 inet manual`,
+no `auto`), so it stayed down. Now `bond0` (active-backup, `nic2` primary, `eno2` backup, miimon 100) is
+the port of `vmbr0`, with `hwaddress` keeping the old MAC. One IP, and the host and all guests fail over
+together. Applied with `ifreload -a` under a 3-minute auto-rollback timer (cancelled after checks).
+Verified: bond up on `nic2` at 10G; host, VM and CTs reachable (firewalled CTs via their allowed paths);
+Open WebUI local and public, Strata, Kokoro, FlareSolverr and sandbox egress OK; switching the bond to
+`eno2` and back by hand didn't drop the test traffic.
+
+Speed, from the 2.5G workstation: in 2.35 Gb/s (line rate); out only ~0.6 Gb/s with ~0.4% TCP retransmits
+(over `eno2`: 0.93 Gb/s, clean). UniFi shows ~0.4% receive errors on the switch port the DAC is in, so the
+cable or its seating corrupts frames from lovey. Capping the send rate didn't help. Open; see
+[proxmox-host.md](proxmox-host.md#network).
+
 ## 2026-10-31: Open WebUI over HTTPS at lovey.wittyoneoff.com
 
 Browsers only allow the microphone on HTTPS (or localhost), so voice input didn't work on

@@ -66,8 +66,9 @@ flowchart TB
 | GPUs | 2× Zotac RTX 3090 24 GB at `01:00` and `02:00`, PCIe 4.0 x8 each, no NVLink |
 | Boot disk | 250 GB SATA SSD (`sda`): Proxmox only |
 | Data disk | MSI M470 2 TB NVMe, 4K LBA: model store + VM disks |
-| Cooling | Liquid: radiator fans on nct6798 fan2–5 (driven by `lovey-fans`), pump on fan7, no coolant sensor; printed fan brackets ([3d-print/](3d-print/)) |
-| NIC | Onboard Intel 2.5G `eno2`, bridged as `vmbr0` |
+| Case | Sliger CX4200a (4U); 3D-printed fan brackets: rear exhaust (by 3B, CC0) and our over-PCIe fan bracket, in [3d-print/](3d-print/README.md) |
+| Cooling | Liquid: radiator fans on nct6798 fan2–5 (driven by `lovey-fans`), pump on fan7, no coolant sensor |
+| NIC | **10G:** Intel 82599 SFP+ card (`nic2`, PCIe 2.0 x4), 3 m passive DAC to USW-Aggregation port 6. **Backup:** onboard Intel I226-V (`eno2`, links at 1G). Both in an active-backup bond (`bond0`, 10G primary) under `vmbr0`, since 10-31 ([docs/proxmox-host.md](docs/proxmox-host.md#network)) |
 
 ### Photos
 
@@ -166,6 +167,8 @@ and the `local-worker` subagent (Phase 4).
 
 - **Watch the thermal logs** after the move to the rack and the 10-30 oops; retune fans if needed.
 - **Reserve .60–.66 and .68** in the router.
+- **10G cable errors:** the switch sees ~0.4% bad frames from lovey's DAC, so lovey → LAN runs at ~0.6 Gb/s.
+  Reseat it, then try another DAC or optics ([proxmox-host.md](docs/proxmox-host.md#network)).
 - **lovey-webui CI** (when the theme changes or Open WebUI is updated): give
   [jason/lovey-webui](https://gt.wittyoneoff.com/jason/lovey-webui) a runner and the `REGISTRY_USERNAME`/
   `REGISTRY_PASSWORD` secrets so pushes build the image; until then build with podman
