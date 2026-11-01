@@ -78,6 +78,10 @@ flowchart TB
 | <img src="docs/photos/gpus-from-above.jpg" width="400" alt="The two RTX 3090s from above"> | <img src="docs/photos/ram-cpu-block-psu.jpg" width="400" alt="RAM, CPU water block and PSU"> |
 | The two 3090s from above, between the coolant hoses | RAM, the CPU water block and the 1200 W PSU |
 
+<img src="docs/photos/case-from-above.jpg" width="810" alt="The whole case from above">
+
+The whole case from above: PSU, CPU block and RAM, the GPUs under the cables, pump/reservoir and radiators.
+
 <img src="docs/photos/gpu-and-cpu-block.jpg" width="810" alt="A 3090, the RAM and the CPU block">
 
 ## Software stack
