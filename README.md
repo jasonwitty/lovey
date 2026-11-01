@@ -66,7 +66,7 @@ flowchart TB
 | GPUs | 2× Zotac RTX 3090 24 GB at `01:00` and `02:00`, PCIe 4.0 x8 each, no NVLink |
 | Boot disk | 250 GB SATA SSD (`sda`): Proxmox only |
 | Data disk | MSI M470 2 TB NVMe, 4K LBA: model store + VM disks |
-| Cooling | Liquid: radiator fans on nct6798 fan2–5 (driven by `lovey-fans`), pump on fan7, no coolant sensor |
+| Cooling | Liquid: radiator fans on nct6798 fan2–5 (driven by `lovey-fans`), pump on fan7, no coolant sensor; printed fan brackets ([3d-print/](3d-print/)) |
 | NIC | Onboard Intel 2.5G `eno2`, bridged as `vmbr0` |
 
 ### Photos
@@ -136,6 +136,7 @@ zed/          ~/.config/zed/settings.json (Strata provider, web MCP; token remov
 degoog/       degoog-mcp's mcp.yml (scrape via FlareSolverr)
 sandbox/      the sandbox's MCP server and the egress proxy's squid.conf
 claude/       Claude Code subagent definitions (~/.claude/agents/)
+3d-print/     printed case parts: our over-PCIe fan bracket (OpenSCAD + STL), credit for others
 docs/         per-layer notes, rebuild steps, the change log and photos/
 benchmarks/   live metric snapshots (passive) and later benchmark runs
 ```
