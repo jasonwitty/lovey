@@ -170,9 +170,6 @@ and the `local-worker` subagent (Phase 4).
   [jason/lovey-webui](https://gt.wittyoneoff.com/jason/lovey-webui) a runner and the `REGISTRY_USERNAME`/
   `REGISTRY_PASSWORD` secrets so pushes build the image; until then build with podman
   ([services.md](docs/services.md#the-look-and-lovey-since-10-31)). Delete the stopped CT 210 once happy.
-- **HTTPS for Open WebUI:** browsers only allow the microphone on HTTPS (or localhost), so voice input needs
-  a hostname and certificate; do it with public access / DNS. Workaround on one Chrome:
-  `chrome://flags/#unsafely-treat-insecure-origin-as-secure` → `http://192.168.1.60:8080`.
 - **Tools still to add:** library docs lookup for coding, shared memory, read-only Proxmox/NixOS status.
 - **Strata tuning left:** huge pages for the expert arena, a power cap above 275 W.
 - **Two models, one per GPU:** a small decision/router model on one 3090 and Qwen3.6-35B (or a 27B dense

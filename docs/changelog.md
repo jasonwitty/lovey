@@ -2,6 +2,13 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-31: Open WebUI over HTTPS at lovey.wittyoneoff.com
+
+Browsers only allow the microphone on HTTPS (or localhost), so voice input didn't work on
+`http://192.168.1.60:8080`. Jason published Open WebUI at https://lovey.wittyoneoff.com: the Dream Machine
+Pro forwards the port to Nginx Proxy Manager, which terminates TLS and proxies to CT 218. Verified: the URL
+answers 200 with a valid certificate, and `/api/config` reports sign-up off (new accounts are made by an admin).
+
 ## 2026-10-31: 3D-printed fan brackets in the repo
 
 Added [`3d-print/`](../3d-print/README.md). It holds the over-PCIe 120 mm fan bracket we designed (OpenSCAD source,

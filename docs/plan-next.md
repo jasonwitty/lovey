@@ -15,7 +15,7 @@ Drafted 2026-10-30, updated the same evening with Jason's answers (bottom). Orde
 | pi, Zed | web search added to both; Zed has Strata as a provider |
 | local-worker subagent | in `~/.claude/agents/` |
 | Library docs, shared memory, status tools, Piper/Home Assistant | not yet (library docs: leaning toward a local index) |
-| Open WebUI over HTTPS | needed for the microphone; with public access/DNS |
+| Open WebUI over HTTPS | done (10-31): https://lovey.wittyoneoff.com via Nginx Proxy Manager, port forward on the Dream Machine Pro |
 
 ## Constraints that shape everything
 

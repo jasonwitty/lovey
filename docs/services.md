@@ -7,7 +7,7 @@ data lives on a separate mount point. Configs (secrets redacted): [`proxmox/etc/
 
 | CT | Name | IP / URL | Image | Cores / RAM | Data | What for |
 |---|---|---|---|---|---|---|
-| 218 | openwebui | http://192.168.1.60:8080 | [`gt.wittyoneoff.com/jason/lovey-webui`](https://gt.wittyoneoff.com/jason/lovey-webui) (Open WebUI 0.12.5 + theme) | 4 / 3 GB | mp0 16 GB `/app/backend/data` | chat UI, accounts, RAG, voice, tools |
+| 218 | openwebui | http://192.168.1.60:8080, public at https://lovey.wittyoneoff.com | [`gt.wittyoneoff.com/jason/lovey-webui`](https://gt.wittyoneoff.com/jason/lovey-webui) (Open WebUI 0.12.5 + theme) | 4 / 3 GB | mp0 16 GB `/app/backend/data` | chat UI, accounts, RAG, voice, tools |
 | 210 | (old openwebui) | stopped | `ghcr.io/open-webui/open-webui:main` | | none (moved to 218) | rollback for the 10-31 swap; delete once happy |
 | 211 | degoog | http://192.168.1.61:4444 | `ghcr.io/degoog-org/degoog:latest` (1.1.1) | 2 / 768 MB | mp0 2 GB `/app/data` | search aggregator |
 | 212 | degoog-mcp | http://192.168.1.62:4443/mcp | `ghcr.io/degoog-org/mcp:latest` | 1 / 256 MB | mp0 1 GB `/data` (`mcp.yml`) | search + scrape as MCP tools |
@@ -53,7 +53,7 @@ new image, create a new CT from it, move the data volume (`pct move-volume <old>
 - **Documents:** Tika for extraction; embeddings with the built-in `all-MiniLM-L6-v2` on CPU.
 - **Voice:** text to speech via Kokoro (`af_heart` voice; change under Admin → Settings → Audio), speech to
   text with the built-in faster-whisper `base` on CPU. The microphone only works over HTTPS (browsers block
-  it on plain `http://` LAN addresses); see README "Next up".
+  it on plain `http://` LAN addresses), so use https://lovey.wittyoneoff.com for voice input.
   Kokoro idles at ~2 GB and reaches ~3.6 GB after long passages, so CT 213 has 6 GB. If read aloud stops,
   `curl http://192.168.1.63:8880/health` timing out means it's stuck; `pct reboot 213` (~10 s).
 - **Background calls off** to keep Strata's single slot free: tag, follow-up and autocomplete generation.
