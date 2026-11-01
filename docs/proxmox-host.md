@@ -59,7 +59,7 @@ same client. No switch config needed.
 
 | | |
 |---|---|
-| 10G | Intel 82599 single-port SFP+ (`8086:1557`, `ixgbe`) at `06:00.0`, PCIe 2.0 x4 (x8 card in an x4 slot, ~16 Gb/s, enough for one port); 3 m passive DAC (`SFP-H10GB-CU3M`) to USW-Aggregation port 6 |
+| 10G | Intel 82599 single-port SFP+ (`8086:1557`, `ixgbe`) at `06:00.0`, PCIe 2.0 x4 (x8 card in an x4 slot, ~16 Gb/s, enough for one port); 3 m passive DAC (`SFP-H10GB-CU3M`) to USW-Aggregation port 5 (port 6 is faulty, see below) |
 | 1G | Onboard Intel I226-V (`eno2`), links at 1G to USW 16 PoE port 11 |
 
 ```sh
@@ -68,16 +68,12 @@ echo eno2 > /sys/class/net/bond0/bonding/active_slave    # force the 1G link (te
 echo nic2 > /sys/class/net/bond0/bonding/active_slave    # back to 10G (also automatic: primary)
 ```
 
-**Open issue (10-31): errors on the 10G cable.** The switch counts receive errors on port 6 (11,515 of
-3.08 M packets, ~0.4%); lovey's own receive counters are clean. So frames from lovey arrive corrupted,
-TCP retransmits ~0.4%, and lovey → workstation runs at only ~0.6 Gb/s. Workstation → lovey reaches
-2.35 Gb/s (the workstation's 2.5G limit). Next: reseat both ends of the DAC, then try another DAC
-(1 m, or Intel-coded) or SFP+ optics. Recheck the port's `rx_errors` in UniFi after each change.
-
-Retested after reseating both ends (10-31): unchanged. During a 1 GB send, port 6's `rx_errors` rose by 2,021
-while lovey retransmitted 2,027 segments, a one-for-one match, so the loss is all on that link. The desk-side
-unmanaged switch can't affect it. With TSO off on `nic2`: the same (2,083 vs 2,095), so it's not an offload
-bug. Left: another DAC, another switch port (5, 7 and 8 are free), or optics.
+**Port 6 on the USW-Aggregation is faulty (found 10-31).** On port 6 the switch counted receive errors on
+~0.4% of frames from lovey (2,021 errors vs 2,027 TCP retransmits in one 1 GB send, so all the loss was on
+that link), and lovey → LAN ran at 0.6–0.7 Gb/s. Reseating both ends of the DAC changed nothing, and nor
+did turning TSO off. The same cable on port 5: 0 errors in 728k packets, 2.35 Gb/s to the 2.5G workstation
+(its line rate). Don't use port 6. If the 10G link slows again, compare the port's `rx_errors` in UniFi with
+`nstat TcpRetransSegs` on lovey during a transfer.
 
 Gotcha: the Proxmox installer pins NIC names to MACs in `/usr/local/lib/systemd/network/50-pmx-nic*.link`.
 The three files still there match the old Z690's MACs and are harmless (not copied here). On a board

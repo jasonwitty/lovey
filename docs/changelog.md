@@ -2,6 +2,13 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-10-31: 10G slowness was a bad switch port (USW-Aggregation port 6)
+
+Symptom: lovey → LAN only 0.6–0.7 Gb/s over the new 10G link, ~0.4% TCP retransmits. Cause: port 6 on the
+USW-Aggregation corrupts received frames (its `rx_errors` rose one-for-one with lovey's retransmits).
+Reseating the DAC and turning TSO off didn't help. Fix: the same DAC moved to port 5. Verified: 0 errors
+in 728k packets, 2.35 Gb/s from lovey to the 2.5G workstation (line rate).
+
 ## 2026-10-31: 10G NIC in service: active-backup bond with the onboard port
 
 The Intel 82599 SFP+ card linked at 10G on the switch but was never configured (`iface nic2 inet manual`,
