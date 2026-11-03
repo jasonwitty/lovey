@@ -2,6 +2,23 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-11-02: VM 200 crashed (KVM EPT misconfig); host RAM is flipping bits at 4800 MT/s
+
+Symptom: Strata stopped answering. VM 200 sat in `qmpstatus: internal-error` from 16:16:51 (`qm start`
+answered "already running"). The host logged a KVM `handle_ept_misconfig` warning with a corrupted SPTE
+(reserved bits set). It had been tainted `B` (BAD_PAGE) since 2026-10-31 04:49, with about 20 repeats of
+`BUG: Bad page map in process ps pte:8000801d95047867` inside the VM's `memory-backend-memfd`. A normal
+PTE would start `80000…`; this one has one extra bit (bit 47) set, the mark of a RAM bit flip.
+
+Cause (likely): the 4-DIMM DDR5 is still marginal at 4800 MT/s JEDEC. It passed the 15-min soak, but it
+fails after days of uptime or under sustained load. The crash came about 8 min into load after a long idle
+stretch. Not thermal: the fan-daemon log shows peaks of CPU 71 °C and GPU 66 °C right before the crash.
+
+Fix so far: full host reboot (`qm stop` + `qm start` alone didn't bring it back). After the reboot: 0 bad
+pages, the VM auto-started, Strata answered after ~7 min, both GPUs at the 275 W cap. **Not fixed**: needs a
+multi-hour memtest86+ or long `stab.sh` run, then 4400 MT/s, slightly higher VDD/VDDQ (~1.15–1.2 V), or
+testing 2 DIMMs at a time to find a weak stick. Quick check for recurrence: `dmesg | grep -c "Bad page"`.
+
 ## 2026-10-31: 10G slowness was a bad switch port (USW-Aggregation port 6)
 
 Symptom: lovey → LAN only 0.6–0.7 Gb/s over the new 10G link, ~0.4% TCP retransmits. Cause: port 6 on the
