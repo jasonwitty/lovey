@@ -1,0 +1,10 @@
+setupVersion: 3
+modelRoles:
+  default: strata/qwen3.8-flash-next-iq3_s
+defaultThinkingLevel: medium
+# lovey budget compaction (extensions/budget-compaction.ts) hooks the LLM-summary method ("soft").
+# Same thresholds as pi: compact at contextWindow - reserveTokens (~98K), keep the last 20K.
+compaction:
+  methodOrder: [soft]
+  reserveTokens: 32768
+  keepRecentTokens: 20000

@@ -89,7 +89,7 @@ flowchart TB
 | VM 200 | `llm-nixos`: NixOS 26.05, kernel 6.18, NVIDIA open 595.71, CUDA 13.2 | [docs/nixos-guest.md](docs/nixos-guest.md) |
 | GPU tuning | 275 W power cap + [gpu-unlock](https://github.com/Zagitta/gpu-unlock) (full-rate FP16/BF16) | [docs/nixos-guest.md](docs/nixos-guest.md#gpu-tuning) |
 | Inference | [Strata](https://github.com/Niko1221/Strata) @ `4b9e05a2`, Qwen3.8-Flash-Next IQ3_S | [docs/strata.md](docs/strata.md) |
-| Clients | pi coding agent 1.4.0, Zed 1.26, Claude Code `local-worker` subagent | [docs/pi-client.md](docs/pi-client.md), [docs/services.md](docs/services.md#clients) |
+| Clients | pi coding agent 1.4.0 (1.5 on omarchy), oh-my-pi (omp) 18.18, Zed 1.26, Claude Code `local-worker` subagent | [docs/pi-client.md](docs/pi-client.md), [docs/omp-client.md](docs/omp-client.md), [docs/services.md](docs/services.md#clients) |
 | Services | Open WebUI ([lovey-webui](https://gt.wittyoneoff.com/jason/lovey-webui) image), degoog (+MCP, FlareSolverr), Kokoro TTS, Tika, sandbox + egress proxy: OCI/Debian LXCs | [docs/services.md](docs/services.md) |
 | Fans | `lovey-fans.py` on the host, fed GPU temps by the guest | [docs/proxmox-host.md](docs/proxmox-host.md#fan-control) |
 
@@ -133,6 +133,7 @@ nixos/        /etc/nixos on llm-nixos (configuration.nix, gpu-unlock.nix, hardwa
 proxmox/      files from lovey, at their real paths (etc/..., usr/local/bin/..., root/...)
 strata/       one engine config per model/quant (API key removed); README.md says which is active
 pi/           ~/.pi/agent/models.json, settings.json, mcp.json and extensions/ for the client (keys removed)
+omp/          ~/.omp/agent/models.yml, config.yml, mcp.json and extensions/ for oh-my-pi (keys removed)
 zed/          ~/.config/zed/settings.json (Strata provider, web MCP; token removed)
 degoog/       degoog-mcp's mcp.yml (scrape via FlareSolverr)
 sandbox/      the sandbox's MCP server and the egress proxy's squid.conf
@@ -151,7 +152,7 @@ benchmarks/   live metric snapshots (passive) and later benchmark runs
 2. Proxmox host: repos, NVMe layout, VFIO, Gluster, fans. [proxmox-host.md](docs/proxmox-host.md#rebuild)
 3. VM 200 from `proxmox/etc/pve/qemu-server/200.conf`, then NixOS from `nixos/`. [nixos-guest.md](docs/nixos-guest.md#rebuild)
 4. Strata source build + model download. [strata.md](docs/strata.md#rebuild)
-5. pi and Zed on the workstation. [pi-client.md](docs/pi-client.md)
+5. pi, omp and Zed on the workstation. [pi-client.md](docs/pi-client.md), [omp-client.md](docs/omp-client.md)
 6. Service LXCs. [services.md](docs/services.md)
 
 ## History

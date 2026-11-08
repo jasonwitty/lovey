@@ -1,0 +1,35 @@
+# lovey: Strata on llm-nixos (see gt.wittyoneoff.com/jason/lovey, docs/pi-client.md)
+# Thinking: Strata reads chat_template_kwargs.enable_thinking and reasoning_effort (top-level works too).
+# omp's built-in qwen-chat-template format sends no effort, so: openai format (top-level
+# reasoning_effort) + enable_thinking via extraBody, flipped on by whenThinking.
+providers:
+  strata:
+    baseUrl: http://192.168.1.67:8080/v1
+    api: openai-completions
+    apiKey: "<STRATA_API_KEY>"   # or "!cat ~/.config/lovey/strata-api-key" (omp runs !commands)
+    compat:
+      supportsDeveloperRole: false
+      supportsReasoningEffort: true
+      thinkingFormat: openai
+      extraBody:
+        chat_template_kwargs:
+          enable_thinking: false
+      whenThinking:
+        extraBody:
+          chat_template_kwargs:
+            enable_thinking: true
+    models:
+      - id: qwen3.8-flash-next-iq3_s
+        name: Qwen3.8-Flash-Next (lovey, Strata)
+        reasoning: true
+        input: [text, image]
+        contextWindow: 131072
+        maxTokens: 32768
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+      - id: qwen3.8-flash-next-unsloth-ud-q4_k_xl
+        name: Qwen3.8-Flash-Next UD-Q4_K_XL (lovey, Strata)
+        reasoning: true
+        input: [text, image]
+        contextWindow: 131072
+        maxTokens: 32768
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }

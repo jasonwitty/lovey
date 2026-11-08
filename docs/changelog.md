@@ -2,6 +2,25 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-11-07: omp (oh-my-pi) wired to Strata, with budget compaction and degoog search
+
+New omarchy workstation: pi 1.5 got `pi/` unchanged (the budget-compaction extension works on 1.5), and
+oh-my-pi 18.18 got its own config in [`omp/`](../omp). Three things didn't carry over from pi:
+
+- **Thinking effort.** omp rejects `thinkingFormat: "chat-template"`, and its `qwen-chat-template`
+  sends no effort, so every level would think at full effort. Fix: `thinkingFormat: openai` (Strata
+  also accepts a top-level `reasoning_effort`) plus `enable_thinking` via `extraBody`/`whenThinking`.
+- **Compaction.** omp's `session_before_compact` hook only replaces its LLM-summary method, which runs
+  after remote/snapcompact/handoff/shake. Fix: `compaction.methodOrder: [soft]` and an omp port of
+  `budget-compaction.ts` (`completeSimple` instead of `streamSimple`).
+- **Web search.** omp hides MCP tools behind `xd://` routes and Qwen called `mcp__web_search`
+  directly, which failed. Fix: `degoog.ts` registers `degoog_search` / `degoog_scrape` as real tools.
+
+Verified: a stand-in server showed `enable_thinking`/`reasoning_effort` correct for every level; omp and
+pi both answered through Strata; a live omp turn used `degoog_search` + `degoog_scrape` and answered
+correctly; a real omp compaction against Strata ("Compacting 15,957 tokens (limit 2500 words, thinking
+off)") produced a sectioned checkpoint. Details: [omp-client.md](omp-client.md).
+
 ## 2026-11-02: VM 200 crashed (KVM EPT misconfig); host RAM is flipping bits at 4800 MT/s
 
 Symptom: Strata stopped answering. VM 200 sat in `qmpstatus: internal-error` from 16:16:51 (`qm start`
