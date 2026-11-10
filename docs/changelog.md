@@ -2,6 +2,30 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-11-10: omp budget compaction timed out on every real compaction
+
+Symptom: omp sessions often printed `Extension "…/budget-compaction.ts" error: handler timed out after
+30000ms`. Sessions kept working, so it looked harmless.
+
+Cause: omp aborts every extension event handler after 30 s (`EXTENSION_HANDLER_TIMEOUT_MS`, fixed; only
+`tool_call` has a setting). A compaction at the ~98K-token threshold takes minutes, so the handler's
+result was dropped and omp's default summary ran instead. Of 25 compactions in the two omp sessions so
+far, 24 came from omp's default and one from the extension. The default has no word limit: its summaries
+ran 1,267–6,399 words against the 2,500-word budget, and grew over six compactions in a row (2,596 →
+6,399). The handler also kept running after the timeout, so its request held Strata's single slot while
+omp's own summary waited. The 2026-11-07 check passed because it compacted 15,957 tokens, which fits in
+30 s.
+
+Fix: `omp/extensions/budget-compaction.ts` calls omp's exported `testSetExtensionHandlerTimeoutMs` at
+load to raise the limit to 15 min (`OMP_COMPACT_TIMEOUT_MS` overrides). If the setter is missing the
+extension stands down instead of starting work that will be thrown away.
+
+Verified: with omp 18.18.1 in print mode, a probe extension whose `session_start` handler sleeps 35 s
+timed out without the call and finished with it; the patched extension loaded next to a 33 s handler
+with no timeout. Not yet seen: a full ~98K-token compaction through the patched extension. Check after
+the next one: [omp-client.md](omp-client.md#extensionsbudget-compactionts). Upstream `main` (checked
+today, latest release 18.18.6) still has the fixed 30 s.
+
 ## 2026-11-07: omp (oh-my-pi) wired to Strata, with budget compaction and degoog search
 
 New omarchy workstation: pi 1.5 got `pi/` unchanged (the budget-compaction extension works on 1.5), and
