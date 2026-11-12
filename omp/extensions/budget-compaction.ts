@@ -24,19 +24,10 @@
  *   models.yml compat sends chat_template_kwargs.enable_thinking=false
  * - omp only calls this hook for its LLM-summary method, so config.yml sets
  *   compaction.methodOrder: [soft] (the default order tries remote/snapcompact/handoff first)
- * - omp aborts every extension event handler after 30 s (EXTENSION_HANDLER_TIMEOUT_MS in its
- *   extensions/runner.ts; only tool_call has a setting). A real compaction (~100K tokens in, several
- *   calls) takes minutes, so the handler timed out, omp used its own summary, and the request this
- *   extension had started kept running on Strata's single slot. omp exports the setter its tests use,
- *   testSetExtensionHandlerTimeoutMs; this file calls it at load to raise the limit to
- *   HANDLER_TIMEOUT_MS (override: OMP_COMPACT_TIMEOUT_MS). It applies to every extension handler in
- *   the process. If a future omp drops the setter, the extension stands down and omp's own
- *   compaction runs alone.
  * Install: copy to ~/.omp/agent/extensions/ and restart omp.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
-import * as omp from "@oh-my-pi/pi-coding-agent";
 import { convertToLlm, serializeConversation } from "@oh-my-pi/pi-coding-agent";
 import { completeSimple } from "@oh-my-pi/pi-ai";
 
@@ -46,15 +37,6 @@ const WORD_BUDGET = Number(process.env.PI_COMPACT_WORDS) || 2500;
 const SLACK = 1.25;         // accept up to 25% over before running a condense pass
 const MAX_CONDENSE = 2;     // condense passes on the merged checkpoint
 const MAX_READ_FILES = 25;  // read-only files listed after the summary; modified files are always listed
-const HANDLER_TIMEOUT_MS = Number(process.env.OMP_COMPACT_TIMEOUT_MS) || 15 * 60_000;
-
-/** Raise omp's 30 s extension-handler limit (see the header). False if this omp has no setter. */
-function raiseHandlerTimeout(): boolean {
-	const setter = (omp as Record<string, unknown>).testSetExtensionHandlerTimeoutMs;
-	if (typeof setter !== "function") return false;
-	(setter as (ms: number) => void)(HANDLER_TIMEOUT_MS);
-	return true;
-}
 
 // Share of the word budget per section, in output order.
 const SECTIONS: [string, number][] = [
@@ -163,16 +145,7 @@ async function ask(ctx: ExtensionContext, text: string, signal: AbortSignal): Pr
 }
 
 export default function (pi: ExtensionAPI) {
-	const timeoutRaised = raiseHandlerTimeout();
-	let warned = false;
-
 	pi.on("session_before_compact", async (event, ctx) => {
-		if (!timeoutRaised) {
-			// Starting anyway would time out at 30 s and leave a stray request on Strata.
-			if (!warned) ctx.ui.notify("Budget compaction is off: this omp cannot raise the 30 s handler limit; using omp's default", "warning");
-			warned = true;
-			return;
-		}
 		const { preparation, customInstructions, signal } = event;
 		const { messagesToSummarize, turnPrefixMessages, firstKeptEntryId, tokensBefore, fileOps } = preparation;
 		if (!ctx.model) return;  // let pi handle it

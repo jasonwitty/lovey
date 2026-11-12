@@ -41,27 +41,6 @@ same 2,500-word budget, prompts, condense passes and fallback. Differences: impo
 calls go through `completeSimple` from `@oh-my-pi/pi-ai` with the key from
 `ctx.modelRegistry.getApiKey(model)`. Calls pass no `reasoning`, so they run with thinking off.
 
-**Handler time limit.** omp aborts every extension event handler after 30 s
-(`EXTENSION_HANDLER_TIMEOUT_MS` in its `extensions/runner.ts`); only `tool_call` handlers have a
-setting (`extensionHandlers.toolCallTimeoutMs`). A real compaction sends ~100K tokens and makes up to
-four calls, so it takes minutes. Past 30 s omp prints
-`Extension "…/budget-compaction.ts" error: handler timed out after 30000ms`, drops the handler's result
-and writes its own summary, while the request the extension started keeps running on Strata's one slot.
-
-omp exports the setter its own tests use, `testSetExtensionHandlerTimeoutMs`. The extension calls it at
-load and raises the limit to 15 min (`OMP_COMPACT_TIMEOUT_MS` overrides). This applies to every
-extension handler in the omp process, not only compaction. It is a test hook, so an omp update can
-remove it: the extension then stands down with one warning and omp's own compaction runs alone.
-
-Check that it is working: no timeout line at compaction, and the session file's compaction entries say
-`"fromExtension":true`:
-
-```sh
-grep -h '"type":"compaction"' ~/.omp/agent/sessions/*/*.jsonl | wc -l                          # all compactions
-grep -h '"type":"compaction"' ~/.omp/agent/sessions/*/*.jsonl | grep -c '"fromExtension":true'  # from the extension
-grep -c "Extension handler timed out" ~/.omp/logs/*.log | grep -v ':0$'                         # logs with timeouts
-```
-
 ## extensions/degoog.ts and mcp.json (web search)
 
 [`omp/mcp.json`](../omp/mcp.json) adds degoog-mcp as the `web` server, but omp exposes MCP tools only
