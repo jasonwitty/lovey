@@ -135,7 +135,11 @@
     shell = pkgs.bashInteractive;  # setup runs as this user
   };
   nix.settings.trusted-users = [ "root" "jason" ];
-  systemd.tmpfiles.rules = [ "d /models/strata 0750 strata strata -" ];
+  systemd.tmpfiles.rules = [
+    "d /models/strata 0750 strata strata -"
+    # Strata's temp dir (TMPDIR below). No age, so it is never cleaned: see the note on TMPDIR.
+    "d /var/lib/strata/tmp 0700 strata strata -"
+  ];
 
   # The API server (setup's run-<model>.sh) with offline mode and no downloads. The API key and engine args live in
   # the run config setup wrote; host 0.0.0.0, port 8080. strataConfig picks the active one (repo: strata/README.md);
@@ -162,6 +166,10 @@
       LD_LIBRARY_PATH = "/run/opengl-driver/lib";
       SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
       STRATA_NO_ACQUIRE = "1";
+      # The image reader (strata-vision) runs with its cwd in a mkdtemp folder and reads each image by
+      # relative name. In /tmp, systemd-tmpfiles removed that folder after 10 days without an image and
+      # every image then failed with "cannot read the image <hash>.img" until a restart (2026-12-23).
+      TMPDIR = "/var/lib/strata/tmp";
     };
     serviceConfig = {
       User = "strata";

@@ -2,6 +2,29 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-12-23: every image failed with "cannot read the image <hash>.img"
+
+Symptom: any request with an image got `400 the image could not be read: cannot read the image
+<hash>.img`, from omp and from a direct API call alike: WebP, PNG, JPEG, even a 64x64 test PNG, on both
+models. Text requests were fine, and `/health` still said `"images": true`. The journal had only the
+same 400 line.
+
+Cause: `serve/server.py` starts the image reader (`strata-vision`) with its working directory in a
+`tempfile.mkdtemp` folder, writes each upload there as `<hash>.img`, and sends the reader that relative
+name. The folder was in `/tmp` (the service's `PrivateTmp`), where systemd-tmpfiles removes anything
+untouched for 10 days (`q /tmp 1777 root root 10d`). The service had been up since 2026-11-15 and the
+folder sits empty between images, so it was removed. The server recreates the path when it is missing,
+but the running reader keeps the deleted directory as its cwd (`/proc/<pid>/cwd` showed
+`/tmp/strata-vision-… (deleted)`), so it never finds the file. Only a restart cleared it.
+
+Fix: `TMPDIR=/var/lib/strata/tmp` in the service's environment, and a tmpfiles rule that creates that
+directory with no age, so nothing cleans it ([`nixos/configuration.nix`](../nixos/configuration.nix)).
+
+Verified: after `nixos-rebuild switch` the reader's cwd is `/var/lib/strata/tmp/strata-vision-…` and the
+WebP that omp had sent was described correctly. A plain `systemctl restart strata` before the change
+also brought images back. Not yet seen: the folder surviving more than 10 idle days. Each start makes a
+new `strata-vision-…` folder there; check now and then whether old ones pile up.
+
 ## 2026-11-07: omp (oh-my-pi) wired to Strata, with budget compaction and degoog search
 
 New omarchy workstation: pi 1.5 got `pi/` unchanged (the budget-compaction extension works on 1.5), and

@@ -34,6 +34,7 @@ Read statically, key points checked against the code:
 |---|---|
 | `/var/lib/strata/Strata` | Source checkout, `.venv`, built engine, `strata-iq3_s.json` |
 | `/var/lib/strata/api-key` | The API key (0600, user `strata`) |
+| `/var/lib/strata/tmp` | The service's `TMPDIR`; the image reader's work folder lives here, not in `/tmp` ([why](changelog.md#2026-12-23-every-image-failed-with-cannot-read-the-image-hashimg)) |
 | `/models/strata/models/IQ3_S/` | The two GGUF shards |
 | `/models/strata/models/mmproj-…-BF16.gguf` | Vision projector |
 | `/models/strata/packs/iq3_s`, `/models/strata/mtp/rt` | Expert pack and MTP draft layer |
@@ -44,7 +45,7 @@ with MTP, `--expert-cache auto`, `--prefill auto`, `--ple-io ram`, `--vision`, `
 
 The service is `systemd.services.strata` in [`nixos/configuration.nix`](../nixos/configuration.nix):
 `serve/server.py --engine strata --config strata-iq3_s.json --port 8080 --offline`,
-`STRATA_NO_ACQUIRE=1`, `LimitMEMLOCK=infinity`, plus the sandboxing above. It starts through a small wrapper
+`STRATA_NO_ACQUIRE=1`, `TMPDIR=/var/lib/strata/tmp`, `LimitMEMLOCK=infinity`, plus the sandboxing above. It starts through a small wrapper
 that picks `strata-iq3_s-par2.json` instead when `/var/lib/strata/slots` says `2`; set it with
 `strata-slots 1|2` (restarts Strata).
 
