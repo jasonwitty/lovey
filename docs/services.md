@@ -10,7 +10,7 @@ data lives on a separate mount point. Configs (secrets redacted): [`proxmox/etc/
 | 218 | openwebui | http://192.168.1.60:8080, public at https://lovey.wittyoneoff.com | [`gt.wittyoneoff.com/jason/lovey-webui`](https://gt.wittyoneoff.com/jason/lovey-webui) (Open WebUI 0.12.5 + theme) | 4 / 3 GB | mp0 16 GB `/app/backend/data` | chat UI, accounts, RAG, voice, tools |
 | 210 | (old openwebui) | stopped | `ghcr.io/open-webui/open-webui:main` | | none (moved to 218) | rollback for the 10-31 swap; delete once happy |
 | 211 | degoog | http://192.168.1.61:4444 | `ghcr.io/degoog-org/degoog:latest` (1.1.1) | 2 / 768 MB | mp0 2 GB `/app/data` | search aggregator |
-| 212 | degoog-mcp | http://192.168.1.62:4443/mcp | `ghcr.io/degoog-org/mcp:latest` | 1 / 256 MB | mp0 1 GB `/data` (`mcp.yml`) | search + scrape as MCP tools |
+| 212 | degoog-mcp | http://192.168.1.62:4443/mcp | `ghcr.io/degoog-org/mcp:latest` | 1 / 1 GB | mp0 1 GB `/data` (`mcp.yml`) | search + scrape as MCP tools |
 | 213 | kokoro | http://192.168.1.63:8880/v1 | `ghcr.io/remsky/kokoro-fastapi-cpu:latest` | 4 / 6 GB | none | text to speech (OpenAI-compatible) |
 | 214 | tika | http://192.168.1.64:9998 | `apache/tika:latest-full` (4.2.0, with OCR) | 2 / 1.5 GB | none | text from PDFs / Office docs |
 | 215 | sandbox | http://192.168.1.65:8000/mcp | Debian 13 + [`sandbox/`](../sandbox) | 4 / 2 GB | bind mount `/var/lib/lovey/sandbox-notes` → `/notes` | a shell the model owns |
@@ -125,6 +125,12 @@ A plain fetch got 403 from Amazon, Newegg and CamelCamelCamel; through Chromium 
 degoog, degoog-mcp and lovey, and lets it out to the internet but not the LAN (checked: router, Strata and
 the Proxmox UI time out). It handles Cloudflare-style checks, not captchas.
 Tools: `search`, `scrape`, `bundle_search`, `discover` (plus admin tools `retry_engine`, `command`, `health`).
+
+**If web search returns nothing** (Lovey's tools come back empty, or `curl -m 5 http://192.168.1.62:4443/mcp`
+times out while the port still opens): degoog-mcp's memory grows over weeks (82 MB fresh, past 256 MB + all
+its swap after 38 days) and at its limit it stalls instead of crashing. `pct reboot 212` (~1 min) fixes it;
+the limit is 1 GB since 12-24 ([changelog](changelog.md)). Check with
+`cat /sys/fs/cgroup/lxc/212/memory.current` on the host.
 
 ## Sandbox (CT 215) and egress proxy (CT 216)
 

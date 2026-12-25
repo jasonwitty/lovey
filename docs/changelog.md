@@ -2,6 +2,26 @@
 
 Newest first. Each entry: what broke, the cause, and what fixed it.
 
+## 2026-12-24: Lovey's web search and scrape returned nothing (degoog-mcp out of memory)
+
+Symptom: in Open WebUI, Lovey's `search` and `scrape` calls came back empty and she reported having no
+internet. From the LAN, `http://192.168.1.62:4443/mcp` accepted the TCP connection and then never
+answered, with or without the token. degoog itself (CT 211) answered a search in 0.8 s; every other
+service was up.
+
+Cause: degoog-mcp (CT 212, one `bun` process) had been up 38 days and had grown from ~82 MB to its
+256 MB limit plus all 128 MB of swap. Nothing was killed (`oom_kill 0`): the process sat in
+uninterruptible sleep, thrashing (`memory.events` high ~6.2e9, ~1e12 file refaults), so the container
+looked "running". Whether the growth is a leak or a cache that levels off is not known.
+
+Fix: `pct reboot 212`, and the limit raised to 1 GB (`pct set 212 --memory 1024`;
+[`212.conf`](../proxmox/etc/pve/lxc/212.conf)). The host had ~22 GB available.
+
+Verified: after the reboot `initialize`, `tools/list`, a `search` (8 results, 0.9 s) and a `scrape` of
+example.com (0.8 s) all answered over MCP with the real token. Not checked: a search from inside an Open
+WebUI chat, and how fast memory grows now; look at `memory.current` in a few weeks
+([services.md](services.md#degoog-ct-211-and-degoog-mcp-ct-212)).
+
 ## 2026-12-23: every image failed with "cannot read the image <hash>.img"
 
 Symptom: any request with an image got `400 the image could not be read: cannot read the image
