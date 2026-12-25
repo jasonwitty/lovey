@@ -5,6 +5,11 @@
 lovey is my inference server running 2× RTX 3090s. This repo stores and documents its configuration,
 models and benchmarks, and holds everything needed to rebuild the current setup from bare metal.
 
+> Named for Lovey (Lovelace), the AI who looks after the *Wayfarer* and its crew in Becky Chambers'
+> *The Long Way to a Small, Angry Planet*: she keeps the ship humming, knows where everyone is, and is
+> glad you're home. This Lovey lives in a rack instead of a tunneling ship and is part unicorn-cat, but
+> the job description is the same.
+
 **Current state (2026-10-31):** Proxmox host → one NixOS VM with both GPUs passed through → Strata
 serving Qwen3.8-Flash-Next IQ3_S on an OpenAI/Anthropic-compatible API, used from
 [pi](https://pi.dev) and Zed on my workstation and from Open WebUI for the household (themed as

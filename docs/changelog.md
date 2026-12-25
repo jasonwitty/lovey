@@ -18,8 +18,9 @@ Fix: `pct reboot 212`, and the limit raised to 1 GB (`pct set 212 --memory 1024`
 [`212.conf`](../proxmox/etc/pve/lxc/212.conf)). The host had ~22 GB available.
 
 Verified: after the reboot `initialize`, `tools/list`, a `search` (8 results, 0.9 s) and a `scrape` of
-example.com (0.8 s) all answered over MCP with the real token. Not checked: a search from inside an Open
-WebUI chat, and how fast memory grows now; look at `memory.current` in a few weeks
+example.com (0.8 s) all answered over MCP with the real token, and in a fresh Open WebUI chat Lovey
+searched, scraped and ran `health` (up 401 s); the raw `<tool_call>` text that had been showing in chat
+was gone too. Not checked: how fast memory grows now; look at `memory.current` in a few weeks
 ([services.md](services.md#degoog-ct-211-and-degoog-mcp-ct-212)).
 
 ## 2026-12-23: every image failed with "cannot read the image <hash>.img"
